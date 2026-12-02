@@ -37,6 +37,8 @@ Follow `docs/conventions.md` if it exists, then the patterns of the surrounding 
 
 When the task writes or changes production code (not a spike experiment), load `code-design` before writing it and follow it: structure the code the task touches where a signal calls for it, and only there.
 
+When the task touches persistence (queries, models and relations, schema, migrations, transactions, connection or cache configuration), also load `data-access` before writing it and follow it: identify the engine the task touches and read only that engine's reference, use the volume classes of the entities in `docs/architecture.md` (or infer them and say so), and read the migration rules before writing a migration on a populated table. Keep the project's N+1 guard on in your tests.
+
 Commit your work when the task is complete, with commit messages in English (see Language in `AGENTS.md`); never push. Stop any process you started; the development environment is not one of them (see Development environment in `AGENTS.md`).
 
 When re-dispatched with review findings (`superpowers:receiving-code-review`): fix Critical and Important findings; fix Minor ones only if the controller says the minor-findings policy is `fix`. If you disagree with a finding, give the evidence instead of silently skipping it.
@@ -50,5 +52,6 @@ Report:
 - deviations from the task;
 - with Impeccable on, the design decisions `design-craft` asks you to report;
 - the structural moves `code-design` asks you to report, or "none";
+- when the task touches persistence, the data-access moves `data-access` asks you to report, the volume classes you inferred, or "none";
 - choices between inconsistent patterns in the codebase that no convention settled;
 - open issues.

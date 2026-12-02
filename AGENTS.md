@@ -93,6 +93,17 @@ A substitute (subtype, alternative implementation, adapter, test double) honours
 
 The `code-design` skill holds the signals for each SOLID principle and the over-engineering to refuse.
 
+## Data access
+
+Code that reads or writes a data store is written for the volume its data will reach, not for the rows in the development database. Each main entity has a volume class (bounded, growing, large), recorded in the system docs.
+
+- On a growing or large entity, no query per row in a loop, no unbounded read, no query without an index that serves it on a hot path.
+- Invariants the requirements state are enforced by constraints in the database, not only by validation in the application.
+- Migrations are written for populated tables: no rewrite or long lock where the engine offers a safe form, and no edit of a migration already applied.
+- Tests run on the same engine as production. New projects turn on the N+1 guard of their stack in development and test; where a project has one, it stays on.
+
+The `data-access` skill holds the signals and the moves, with one reference per engine, read only for the engine the work touches.
+
 ## Temporary files
 
 Work only inside the project directory. Never write to or work in `/tmp`, `$TMPDIR` or any other directory outside the project: not for scratch scripts, logs, server output, captures, downloads, clones or checkouts of other revisions. This also applies when a skill, including a superpowers skill, suggests a system temporary directory.

@@ -90,7 +90,8 @@ Every system doc must be linked from `index.md`.
 
 ## Overview        — what the system does, main runtime pieces
 ## Components      — one line each, how they depend on each other
-## Data            — main stores and who owns what
+## Data            — main stores and who owns what; the volume class of each main entity
+                    (bounded, growing, large, see data-access) and the hot paths that read it
 ## Integrations    — external services and where they are wrapped
 ## Cross-cutting   — auth, config, errors, logging, i18n: where each lives
 ## Running locally — how to start and test, or a pointer to the README;

@@ -47,6 +47,7 @@ Write `spec.md` using `superpowers:brainstorming` as technique. Clarifying quest
 - acceptance criteria, each verifiable;
 - out of scope;
 - affected areas and technical approach, at the level needed to plan;
+- **data changes**, when the feature touches persistence (see `data-access`): the entities it adds or changes, with their volume class (from `docs/architecture.md`, or stated here for new ones); the queries it adds on hot paths and the entities they read; the schema changes, saying which run on populated growing or large tables; the invariants to enforce with constraints. A query on a hot path over a large entity is marked for a volume check at closure;
 - UX changes, and whether they are material (new screens, changed flows, changed layout);
 - when a prototype is needed and the project has no prototype system: the system to adopt or set up, following `project-prototypes`.
 
@@ -93,7 +94,7 @@ Dispatch `@doc-writer` for the docs sync described in `workflow-rules`, with the
 ### 7. Closure
 
 1. Commit `spec.md` and `decisions.md`, then run the project's full verification yourself: tests, build, type check, lint, and application startup when relevant; when the project has a prototype system, the index and every kept prototype load. Record it in `state.md` (see Test scope and final verification in `workflow-rules`).
-2. Run the closure review (see Closure review in `workflow-rules`) against the base branch, with the original request, spec, plan, the prototype commit if any, and `decisions.md`. Docs and changelog are part of the change.
+2. Run the closure review (see Closure review in `workflow-rules`) against the base branch, with the original request, spec, plan, the prototype commit if any, and `decisions.md`. Docs and changelog are part of the change. When the spec's data changes mark queries for a volume check, name them in the focus: the plan includes the check.
 3. On FAIL, fix BLOCKING findings through the Review loop, one fix task per `@implementer` dispatch, each reviewed by `@task-reviewer`, and review again. If closure fails twice, open an unplanned gate with the findings.
 4. Write `closure.md`: verdict, verification run with results, deviations, non-blocking observations, deferred minor findings.
 

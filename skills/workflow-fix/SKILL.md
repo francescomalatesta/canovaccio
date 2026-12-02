@@ -30,6 +30,8 @@ Use `superpowers:systematic-debugging`. Establish a reliable reproduction yourse
 
 Record in `repro.md`: steps, expected behavior and its source (spec, docs, tests, user report), actual behavior, environment details that matter, and whether tests that persist data are isolated from the development database.
 
+When the bug involves the database (slowness, timeouts, deadlocks or lock waits, a migration failing on existing data, duplicates or lost updates), load `data-access` and read only the reference of the engine involved. Bring the evidence into `repro.md`: the query and its plan, the query count of the request, the errors of the engine. When the problem shows only with volume, reproduce it with a volume check (`reference/volume-check.md` of `data-access`), never on the development database. Files the user gives from production (slow query log, statistics, plans) are evidence too, read as that reference says; never connect to a production or staging database.
+
 If the bug cannot be reproduced after a reasonable effort, open an unplanned gate: what was tried, what was observed, what information would help.
 
 ### 2. Root cause
@@ -57,7 +59,7 @@ Otherwise give a CHECKPOINT with root cause and intended fix, and continue in th
 Run the Review loop of `workflow-rules` with one task, reviewed by `@task-reviewer` after every `@implementer` round: give `@implementer` `repro.md`, the minor-findings policy and these instructions (`superpowers:test-driven-development`):
 
 1. when the regression test persists data and the project has no test data isolation, set it up first, as `AGENTS.md` describes;
-2. add a regression test at the cheapest layer that reproduces the bug, and show it failing;
+2. add a regression test at the cheapest layer that reproduces the bug, and show it failing; for an N+1, a query-count assertion (see `reference/orm-guards.md` of `data-access`); for a problem that only volume shows, the regression evidence is the volume check before and after the fix, recorded in `repro.md`, plus a test that pins what can be pinned without volume (the query count, the presence of the index);
 3. fix the root cause, and other occurrences of the same defect;
 4. show the regression test passing, and run the related tests.
 
@@ -73,7 +75,7 @@ Run the project's full verification yourself: tests, build, type check, lint, an
 
 Run the closure review (see Closure review in `workflow-rules`) only when G-fix was opened, against the base branch, with `repro.md` and the approved fix approach; docs and changelog are part of the change. Otherwise the task review plus full verification is the closure.
 
-Write `closure.md`: root cause in one paragraph, what changed, verification run with results, other occurrences found, deferred minor findings.
+Write `closure.md`: root cause in one paragraph, what changed, verification run with results (with the volume check before and after, when there was one), other occurrences found, deferred minor findings.
 
 ### 7. Delivery
 

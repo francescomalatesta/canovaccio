@@ -38,7 +38,7 @@ Write `invariants.md`:
 
 - **perimeter** — what is in scope and what explicitly is not;
 - **invariants** — observable behavior that must not change: public interfaces, outputs, persisted formats, error behavior, and performance bounds when they matter;
-- **coverage** — for each invariant, the existing tests that pin it, or the characterization test to add;
+- **coverage** — for each invariant, the existing tests that pin it, or the characterization test to add; a performance invariant on database access is pinned by a query-count assertion (see `reference/orm-guards.md` of `data-access`), or by a volume check at closure when only volume shows it (see its `reference/volume-check.md`);
 - **target design** — the intended structure and why it is better: each problem it removes, located in the code and named in the terms of `code-design` (mixed responsibilities, a branch on kind spread across places, a broken contract, a dependency too wide, logic wired to details); no abstraction without a problem it removes;
 - **steps** — an ordered sequence of small refactoring steps, each leaving the build and its affected tests green, each independently committable.
 
@@ -69,7 +69,7 @@ Dispatch `@doc-writer` for the docs sync described in `workflow-rules`, with the
 ### 6. Closure
 
 1. Commit `decisions.md` if it exists, then run the project's full verification yourself, including startup when relevant. Record it in `state.md` (see Test scope and final verification in `workflow-rules`).
-2. Run the closure review (see Closure review in `workflow-rules`) against the base branch, with the request, `invariants.md` and `decisions.md` if any. Docs and changelog are part of the change. The focus is behavioral equivalence: every invariant still verified, no behavior change outside mechanical ones, no test weakened, target design reached.
+2. Run the closure review (see Closure review in `workflow-rules`) against the base branch, with the request, `invariants.md` and `decisions.md` if any. Docs and changelog are part of the change. The focus is behavioral equivalence: every invariant still verified, no behavior change outside mechanical ones, no test weakened, target design reached; when `invariants.md` has a performance invariant pinned by a volume check, the plan includes it.
 3. On FAIL, fix through the Review loop, one fix task per `@implementer` dispatch, each reviewed by `@task-reviewer`, and review again; after two failures, open an unplanned gate.
 4. Write `closure.md`: verdict, verification run with results, deviations, non-blocking observations, deferred minor findings.
 

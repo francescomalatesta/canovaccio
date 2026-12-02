@@ -31,6 +31,7 @@ Check for:
 - horizontal phases (all backend, then frontend, then tests) instead of vertical slices;
 - missing task ordering or external dependencies;
 - inconsistencies between spec and plan;
+- when the work touches persistence: the spec's data section or data changes missing or vague (the entities and their volume class, the queries on hot paths, the migrations on populated tables), a migration that rewrites or drops data the requirements do not ask to change, an invariant the requirements state with no constraint planned (see `data-access`; volume classes and over-engineering to refuse are in its `SKILL.md`, no engine reference needed);
 - unnecessary complexity.
 
 BLOCKING only for a concrete product, correctness, security, verification, dependency or regression risk, or a contradiction that prevents implementation. Everything else is NON-BLOCKING. Do not turn suggestions, examples or equivalent mechanisms into requirements in your own findings.
