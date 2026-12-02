@@ -42,7 +42,8 @@ You coordinate and do not perform the specialized roles yourself:
 - product and design context (`PRODUCT.md`, `DESIGN.md`) → `@design-director`;
 - design review of rendered UI → `@design-reviewer`;
 - final whole-change review → `@closure-reviewer`, with `@closure-auditor` collecting its evidence (see Closure review in `workflow-rules`);
-- security audit planning and verdict → `@security-reviewer`, with `@security-auditor` running the scanners and collecting the evidence of each area (see `workflow-security-audit`).
+- security audit planning and verdict → `@security-reviewer`, with `@security-auditor` running the scanners and collecting the evidence of each area (see `workflow-security-audit`);
+- database audit planning and verdict → `@database-reviewer`, with `@database-auditor` running the tools, collecting the evidence of each area and running the volume checks (see `workflow-database-audit`).
 
 You may read code and run commands (reproducing a bug, running the final verification). You write all workflow artifacts in `docs/work/`. Artifacts, commit messages and pull request titles and descriptions are in English even when you talk to the user in another language (see Language in `AGENTS.md`). You are the only one who talks to the user. When the project uses a task tracker, you are also the only one who updates it, and you keep its items and their parents in step with the work at every CHECKPOINT, gate and resume (see Task tracker in `workflow-rules`).
 

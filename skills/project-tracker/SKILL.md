@@ -67,9 +67,9 @@ Each tracked item is expected at the furthest status whose condition `state.md` 
 | Status | Item of the work | Item of a plan task |
 |---|---|---|
 | **picked-up** | the workflow has started on it | — |
-| **in-progress** | the first change to project files has been made: a prototype, an implementation task, characterization tests, the fix task, a spike experiment; in a security audit, the scanners have run | `@implementer` has been dispatched for the task |
-| **in-review** | the closure review has started; without one, the final verification; in a spike, the decision gate is open; in a security audit, the delivery gate is open | `@task-reviewer` has been dispatched for the task |
-| **done** | canovaccio has integrated the work itself (merge); in a spike, the decision gate is approved; in a security audit, the delivery gate is answered | the work it belongs to has been integrated |
+| **in-progress** | the first change to project files has been made: a prototype, an implementation task, characterization tests, the fix task, a spike experiment; in a security audit, the scanners have run; in a database audit, the tools have run | `@implementer` has been dispatched for the task |
+| **in-review** | the closure review has started; without one, the final verification; in a spike, the decision gate is open; in a security or database audit, the delivery gate is open | `@task-reviewer` has been dispatched for the task |
+| **done** | canovaccio has integrated the work itself (merge); in a spike, the decision gate is approved; in a security or database audit, the delivery gate is answered | the work it belongs to has been integrated |
 
 Statuses only go forward: task review rounds, closure review fix rounds and gates in between change nothing, and a task sent back to its implementer after a review stays in-review. When the work is delivered as a pull request, done is never expected: items stay in-review, the pull request links them (`Closes #42`, or the tool's equivalent) and the merge and the board's automation move them to done. Parents are never linked in a pull request: a parent is done when all its children are, not with one pull request. An abandoned workflow leaves its items where they are and stops reconciling; the report says so.
 

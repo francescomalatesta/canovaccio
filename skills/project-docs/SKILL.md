@@ -308,7 +308,7 @@ Only the sections that have entries. One entry per line: the rule, a short reaso
 | `workflow-refactor`, `workflow-env-init` | only when an entry was wrong | updated when the work changed what it describes; a refactor usually does |
 | `workflow-site` | no change: the public site is not a feature of the software | in an existing project, updated to say where the site lives and how it is built and served; a site of its own has neither file |
 | `workflow-docs-init` | written when missing, from the survey; an existing one is left as it is | written when missing, from the survey; an existing one is left as it is |
-| `workflow-spike`, `workflow-security-audit`, `workflow-design-init` | no change | no change |
+| `workflow-spike`, `workflow-security-audit`, `workflow-database-audit`, `workflow-design-init` | no change | no change |
 
 Every workflow corrects a statement it proves untrue in either file, and records the discrepancy like any other.
 

@@ -1,6 +1,6 @@
 ---
 name: workflow-router
-description: Classifies a development request into the right workflow (greenfield, site, feature, refactor, fix, spike, docs-init, design-init, security-audit, env-init, batch) when none was named explicitly, recognizes when the user wants the work delivered unattended, announces the choice and loads that workflow.
+description: Classifies a development request into the right workflow (greenfield, site, feature, refactor, fix, spike, docs-init, design-init, security-audit, database-audit, env-init, batch) when none was named explicitly, recognizes when the user wants the work delivered unattended, announces the choice and loads that workflow.
 ---
 
 # Workflow router
@@ -16,6 +16,7 @@ When the answer depends on the codebase, take a quick look or dispatch `@scout`.
 | `workflow-docs-init` | document an existing codebase as a whole; no code change requested |
 | `workflow-design-init` | capture an existing project's product and visual system (`PRODUCT.md`, `DESIGN.md`), possibly with a critique of its interface; no code change requested |
 | `workflow-security-audit` | assess the security of an existing codebase as a whole: security audit, vulnerability assessment, "how secure is it", hardening list; no code change requested. One known vulnerability to correct is a fix |
+| `workflow-database-audit` | assess how an existing codebase uses its databases as a whole: database audit, "will it hold as data grows", slow queries, indexes, migrations, N+1 across the codebase; no code change requested. One known slow query, deadlock or failing migration to correct is a fix |
 | `workflow-env-init` | make an existing project run in several checkouts or worktrees at once: configurable ports, parallel environments, port or container-name conflicts between checkouts. A port to change for another reason is a feature or a fix |
 | `workflow-spike` | a question to answer before building: feasibility, which library, how would we, compare. Questions about wrong behavior are fixes |
 | `workflow-fix` | existing behavior is wrong: bug, error, crash, regression, failing test |

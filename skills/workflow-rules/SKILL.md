@@ -1,6 +1,6 @@
 ---
 name: workflow-rules
-description: Shared rules for every development workflow (greenfield, site, feature, refactor, fix, spike, docs-init, design-init, security-audit, env-init, batch) - gates, checkpoints, running an approved plan to completion, unattended mode and unattended delivery of batch stories, sessions started by canovacc.io and their prompt header, the material change, the verify.mjs record, artifacts, state, resumption, the development environment and its slots, parallel work in worktrees, system docs and changelog, the Impeccable choice, the task tracker, workflow switching and precedence over superpowers skills. Load before running or resuming any workflow.
+description: Shared rules for every development workflow (greenfield, site, feature, refactor, fix, spike, docs-init, design-init, security-audit, database-audit, env-init, batch) - gates, checkpoints, running an approved plan to completion, unattended mode and unattended delivery of batch stories, sessions started by canovacc.io and their prompt header, the material change, the verify.mjs record, artifacts, state, resumption, the development environment and its slots, parallel work in worktrees, system docs and changelog, the Impeccable choice, the task tracker, workflow switching and precedence over superpowers skills. Load before running or resuming any workflow.
 ---
 
 # Workflow rules
@@ -56,6 +56,7 @@ Once the gate that approves the plan is recorded, the workflow runs to its next 
 | docs-init | G1 map | G2 delivery |
 | design-init | its interview answered | G1 delivery |
 | security-audit | G1 scope | G2 delivery |
+| database-audit | G1 scope | G2 delivery |
 | batch | G1 batch | the runner's launch; each story then runs unattended to `ready` (see Unattended delivery) |
 
 A story in unattended mode (see Unattended mode) was approved at canovacc.io's batch gate, and runs to `ready` without stopping.
@@ -91,9 +92,11 @@ Each workflow instance works in `docs/work/<YYYY-MM-DD>-<slug>/` inside the targ
 | `strategy.md` | in site work, audience, positioning, message, conversion, sitemap | **yes** |
 | `content.md`, `content.<lang>.md` | in site work, or a feature writing site copy, every word of every page, in the checkable format of `site-content` | **yes** |
 | `surface.md` | in a security audit, the map of the attack surface | no |
-| `audit-plan.md` | in a security audit, threat model, areas, checks, hotspots, scanners | no |
-| `evidence/` | in a security audit, the evidence of the scanners and of each area | no |
+| `data-surface.md` | in a database audit, the map of the data stores, schema, hot paths and access layer | no |
+| `audit-plan.md` | in a security audit, threat model, areas, checks, hotspots, scanners; in a database audit, volume model, areas, checks, hotspots, tools, volume checks | no |
+| `evidence/` | in a security or database audit, the evidence of the scanners or tools, of each area and of the volume checks | no |
 | `security-findings.md` | in a security audit, confirmed findings by severity, with the proposed follow-up work | no, unless the user chooses so at delivery |
+| `database-findings.md` | in a database audit, confirmed findings by severity, with the volume model and the proposed follow-up work | no, unless the user chooses so at delivery |
 | `decisions.md` | decisions taken during the work, with rationale | **yes** |
 | `design-interview.md` | questions and answers of the design context interview, by round | no |
 | `site-interview.md` | questions and answers of the strategy and content interviews of site work, by round | no |
@@ -352,7 +355,7 @@ Set by canovaccio from your answer. Edit it, or ask, to change it.
 - **`Use: on` without a `Design review` line**: greenfield and feature ask that question alone at their first gate, then add the line; other workflows treat it as off;
 - **the request says otherwise** ("without impeccable", "advisory included", "with design review"): that applies to this work only. When the user asks to change the preference itself, update `AGENTS.md`.
 
-Spike, docs-init, security-audit and work that does not touch the UI run with Impeccable off, ask nothing and leave the preference as it is. Record the setting of this work in `state.md` as `Impeccable`, `Advisory` and `Design review`. `workflow-site` and `workflow-design-init` have their own rules for the preference.
+Spike, docs-init, security-audit, database-audit and work that does not touch the UI run with Impeccable off, ask nothing and leave the preference as it is. Record the setting of this work in `state.md` as `Impeccable`, `Advisory` and `Design review`. `workflow-site` and `workflow-design-init` have their own rules for the preference.
 
 **Availability.** When Impeccable is on, run `design-check.mjs --check` at the start of the work. If the detector cannot run, say so in a CHECKPOINT with the reason: the work continues, the guidance still applies, and every design check is reported as not run.
 
@@ -382,7 +385,7 @@ When the project `AGENTS.md` has a Task tracker preference and the work has item
 
 ## System docs and changelog
 
-Greenfield, site, feature, refactor and fix read the system docs at the start and bring them, `FEATURES.md`, `ARCHITECTURE.md` and `CHANGELOG.md` up to date at the end. Spikes do neither; a security audit reads them and writes neither; `workflow-docs-init` has its own flow. The rules are in the `project-docs` and `project-changelog` skills; Overviews by workflow in `project-docs` says what each workflow does with `FEATURES.md` and `ARCHITECTURE.md`.
+Greenfield, site, feature, refactor and fix read the system docs at the start and bring them, `FEATURES.md`, `ARCHITECTURE.md` and `CHANGELOG.md` up to date at the end. Spikes do neither; a security or database audit reads them and writes neither; `workflow-docs-init` has its own flow. The rules are in the `project-docs` and `project-changelog` skills; Overviews by workflow in `project-docs` says what each workflow does with `FEATURES.md` and `ARCHITECTURE.md`.
 
 - **At the start**, in the discovery phase: follow the `project-docs` reading protocol, and pass the relevant doc paths to `@scout` as starting points. Record doc/code discrepancies in `state.md` Notes.
 - **At the end**, as a step of its own right before closure: **docs sync**. Dispatch `@doc-writer` with the work directory, the base branch, the workflow type and the recorded discrepancies; when the work built a prototype, also pass the prototyper's report so `docs/prototypes.md` is completed from it. Review its report and commit its changes with the work. When it reports `FEATURES.md` or `ARCHITECTURE.md` missing, mention `/docs-init` once at the delivery gate.
@@ -407,7 +410,7 @@ The environment is the set of services the project runs on (database, cache, que
 5. When the environment cannot start (Docker missing, a port taken, a secret missing), give a CHECKPOINT with the reason and go on with what does not need it; open an unplanned gate only when the work cannot go on without it.
 6. When the project has E2E tests, decide once how they run (see E2E runner in `AGENTS.md`), starting from the E2E section of `docs/environment.md` when it has one. Run one E2E test with the project's E2E command. A failure because the runner lacks something on the machine (a browser executable, a system library, the runner's binary) is not a failing test: run the same test in Docker as `reference/e2e-docker.md` in this skill's directory shows. Record under Environment in `state.md` one line: `E2E: local`, `E2E: docker` with the command, or `E2E: not runnable` with the reason; when it differs from `docs/environment.md`, or the doc has no E2E section, record it in Notes, so the docs sync writes it. A test that fails for any other reason is reported as it is.
 
-**During the work.** Give the ready check, the `E2E` line, and the slot's variables when the project is isolated, to every agent that runs the project or its tests: `@implementer`, `@task-reviewer`, `@escalator`, `@closure-auditor`, `@scout`, `@security-auditor`, `@design-reviewer`. The URLs given at a gate or for a review use the slot's ports. They leave the environment running (see Development environment in `AGENTS.md`). A container started outside the environment, for an experiment or a check, is recorded under Throwaway and removed as soon as it is no longer needed. When the work adds or changes a service, restart what it affects and update Environment.
+**During the work.** Give the ready check, the `E2E` line, and the slot's variables when the project is isolated, to every agent that runs the project or its tests: `@implementer`, `@task-reviewer`, `@escalator`, `@closure-auditor`, `@scout`, `@security-auditor`, `@database-auditor`, `@design-reviewer`. The URLs given at a gate or for a review use the slot's ports. They leave the environment running (see Development environment in `AGENTS.md`). A container started outside the environment, for an experiment or a check, is recorded under Throwaway and removed as soon as it is no longer needed. When the work adds or changes a service, restart what it affects and update Environment.
 
 **Resume.** When resuming a workflow, run the ready check and start again what `state.md` records as started by the workflow: the host may have restarted in the meantime.
 
@@ -468,13 +471,14 @@ Stop and propose a switch when the work turns out to be of a different kind, for
 - a refactor that cannot preserve an invariant → feature, or an unplanned gate;
 - a feature that needs a question answered before it can be specified → spike;
 - a spike whose recommendation is accepted → feature or greenfield, with `findings.md` as input;
-- a security audit whose follow-up work is chosen → fix or feature, one at a time, with the findings they cover quoted in their `brief.md`.
+- a security audit whose follow-up work is chosen → fix or feature, one at a time, with the findings they cover quoted in their `brief.md`;
+- a database audit whose follow-up work is chosen → fix, feature or refactor, one at a time, with the findings they cover and the volume model quoted in their `brief.md`.
 
 A switch is a gate. On approval, close the current `state.md` (status `closed`, with the reason) and start the new workflow in a new work directory that references the previous one.
 
 ## Branches
 
-Unless the project says otherwise, create a branch before the first change to project files (a prototype or implementation): `<workflow>/<slug>` (for example `feature/csv-export`, `fix/login-500`). Greenfield works on the default branch of a new repository or of one with no project yet (no commits, or only the agent harness), and on `greenfield/<slug>` inside a repository that already holds a project. A site works like greenfield when it is a project of its own, and on `site/<slug>` inside an existing repository. Spikes use `spike/<slug>` and are never merged. A batch uses `batch/<slug>`, or with stacked branches `batch/<slug>/<nn>-<story-slug>` per story; its runner creates and checks them out (see `workflow-batch`). A security audit creates no branch: it changes no project files. Docs bootstrapping uses `docs-init/<slug>`, design context bootstrapping `design-init/<slug>`.
+Unless the project says otherwise, create a branch before the first change to project files (a prototype or implementation): `<workflow>/<slug>` (for example `feature/csv-export`, `fix/login-500`). Greenfield works on the default branch of a new repository or of one with no project yet (no commits, or only the agent harness), and on `greenfield/<slug>` inside a repository that already holds a project. A site works like greenfield when it is a project of its own, and on `site/<slug>` inside an existing repository. Spikes use `spike/<slug>` and are never merged. A batch uses `batch/<slug>`, or with stacked branches `batch/<slug>/<nn>-<story-slug>` per story; its runner creates and checks them out (see `workflow-batch`). A security or database audit creates no branch: it changes no project files. Docs bootstrapping uses `docs-init/<slug>`, design context bootstrapping `design-init/<slug>`.
 
 Work on a branch in the current checkout. Creating branches and committing are autonomous. Pushing, merging and destructive git operations are not: they happen only at the delivery gate or with explicit permission. In a batch, the G1 batch approval is that permission for the runner's pushes and pull requests; nothing in a batch merges. In unattended mode the branch is the one the header names, and its push is asked as a permission that canovacc.io answers (see Unattended mode); plan-only creates no branch.
 
