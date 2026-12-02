@@ -7,7 +7,7 @@
 
 canovaccio turns a coding agent into a small, disciplined development team. You describe *what* you want; the setup decides *how* the work proceeds.
 
-A controller agent, the **conductor**, recognizes the kind of work you asked for and runs the matching workflow. It delegates each role to a specialized agent: one researches the codebase, one reviews specifications, one builds UI prototypes, one implements, one reviews each change, one steps in when a fix does not converge, one keeps the docs current, and one does the final review; for a security audit, one plans and judges it while cheaper ones collect the evidence; for a public site, one writes the strategy, one the copy, and one builds the model page; with [Impeccable](#impeccable), one also captures the product and its design system, and one reviews the design. The conductor stops at a few **human gates**, where you approve a spec, a prototype or the delivery, and works autonomously everywhere else.
+A controller agent, the **conductor**, recognizes the kind of work you asked for and runs the matching workflow. It delegates each role to a specialized agent: one researches the codebase, one reviews specifications, one builds UI prototypes, one implements, one reviews each change, one steps in when a fix does not converge, one keeps the docs current, and one does the final review; for a security or database audit, one plans and judges it while cheaper ones collect the evidence; for a public site, one writes the strategy, one the copy, and one builds the model page; with [Impeccable](#impeccable), one also captures the product and its design system, and one reviews the design. The conductor stops at a few **human gates**, where you approve a spec, a prototype or the delivery, and works autonomously everywhere else.
 
 Every piece of work leaves a trail: a spec or findings, the decisions taken, a changelog entry, and project docs updated to match the code. The next piece of work starts from those docs instead of rediscovering the codebase. Progress is saved to disk, so work resumes where it stopped, even in a new session.
 
@@ -21,6 +21,7 @@ The workflows:
 - **spike** — a question to answer before building (is it feasible? which library?): researches and runs throwaway experiments within a set budget, and ends with a written recommendation.
 - **docs-init** — brings an existing project to a complete docs map in one pass, instead of letting it fill in as work goes, and writes `FEATURES.md` and `ARCHITECTURE.md` when it has none.
 - **security-audit** — how secure is an existing codebase: a strong model maps the threats and plans the audit by area, scanners and cheaper auditors collect the evidence in parallel, and the strong model confirms every finding and rates it High, Medium or Low. Ends with a prioritized list and the follow-up work to choose from; changes no code. See [Security audit](#security-audit).
+- **database-audit** — will an existing codebase hold as its data grows: you confirm how much data each main entity holds, a strong model plans the audit by area, cheaper auditors collect the evidence in parallel (queries, indexes, constraints, transactions, migrations, connections) and measure plans on a throwaway database loaded with synthetic data, and the strong model rates every finding High, Medium or Low at those volumes. Ends with a prioritized list and the follow-up work to choose from; changes no code. See [Database audit](#database-audit).
 - **design-init** — captures an existing project's product and visual system in `PRODUCT.md` and `DESIGN.md`, asking only what the code cannot tell, and optionally critiques its current interface.
 - **env-init** — makes an existing project run in several checkouts at once: every fixed port and global name of its environment, dev servers and tests becomes a slot variable whose default is today's value, then it proves that the main checkout is unchanged and that two checkouts run side by side. See [Parallel work](#parallel-work).
 - **batch** — several features built one after the other without you: every story's spec and plan approved at one gate, then a runner starts a fresh session per story and moves on only when the story is green by the conditions you set. Also one feature finished on its own. See [Batch](#batch).
@@ -87,6 +88,7 @@ Start a workflow explicitly:
 /docs-init
 /design-init
 /security-audit
+/database-audit
 /env-init
 /worktree new csv-export
 /batch the three knowledge base stories in docs/specs/kb/backlog.md, one after the other
@@ -107,6 +109,7 @@ Or just describe the work: the conductor classifies it with `workflow-router`, a
 | `docs-init` | bootstrapping system docs in an existing project | map (index, architecture, components) · delivery |
 | `design-init` | capturing an existing project's `PRODUCT.md` and `DESIGN.md` | delivery (with the optional critique) |
 | `security-audit` | a prioritized list of what to do to make an existing codebase more secure | scope (areas, scanners, runtime checks) · delivery (which findings become work) |
+| `database-audit` | a prioritized list of what to do so that an existing codebase holds as its data grows | scope (data volumes, areas, tools, volume checks) · delivery (which findings become work) |
 | `env-init` | making an existing project run in several checkouts at once | slot plan (variables, pinned ports, env file) · delivery |
 | `batch` | features built in sequence, unattended | the batch: every spec and plan, branches, green conditions; none after it |
 
@@ -240,6 +243,25 @@ Without canovacc.io you can still start such a session by hand with the header, 
 
 At G2 you choose which follow-up work to start, each as a `fix` or `feature` with its own gates, and whether to commit `security-findings.md` (default no: it lists open vulnerabilities). The models are set in `agents/security-reviewer.md` and `agents/security-auditor.md`.
 
+## Database audit
+
+`/database-audit` studies how an existing codebase uses its data stores and ends with a prioritized list of what to do so that it keeps working as its data grows. It follows the security audit's split: a strong model plans and judges, cheaper ones do the volume, and every phase leaves its result on disk. The practice it checks against is the one the daily workflows follow (see [Data access](#data-access)).
+
+| Phase | Who (model) | Produces | Gate |
+|---|---|---|---|
+| data surface | `@scout` | `data-surface.md`: stores and the engine versions production runs, access layer, schema and migrations, main entities and what makes them grow, hot paths, transactions, connections, caching, retention, tests | — |
+| plan | `@database-reviewer` (Opus) | `audit-plan.md`: the volume model (each main entity bounded, growing or large, with the questions only you can answer), four to eight areas with checks and hotspots, tools, volume checks | G1 scope |
+| tools | `@database-auditor` (DeepSeek) | `evidence/tools.md`: migration linters (`squawk`, or `strong_migrations` and similar when the project has them), the ORM's drift check, catalog checks on the migrated throwaway database | — |
+| areas | one `@database-auditor` per area, in parallel | `evidence/<area>.md`: queries, migrations and transactions quoted in full on the hotspots, each hot query traced to the indexes that serve it | — |
+| volume | `@database-auditor` | `evidence/volume.md`: plans, rows examined and query counts of the hot queries, on synthetic data at the agreed volumes | — |
+| verdict | `@database-reviewer` (Opus) | `database-findings.md`: every candidate confirmed or dismissed, findings rated High, Medium or Low, grouped into follow-up work | G2 delivery |
+
+**Volumes decide severity.** At G1 you confirm or correct how much data each main entity holds today and in a year: the code cannot tell, and a query that scans a table of a thousand rows is fine while the same scan on a table of ten million is not. High is data that can be lost or corrupted now (a race on balances or stock, a missing unique constraint, a pending migration that locks a large table) or a hot path that fails at today's or next year's volume; Medium degrades with growth; Low is hygiene. Each finding has its location, quoted evidence, the impact at those volumes, a fix, its effort and whether it needs a migration on a populated table.
+
+**Limits.** The audit changes no project files. Schema and volume checks run on a throwaway database of the production engine and version, migrated with the project's own command, loaded with synthetic data and removed at the end: your development and test databases are never used, and production or staging are never reached. Files you export from production (slow query log, `pg_stat_statements`, Query Store, table sizes) can be given at G1; they are read, quoted only as query shapes, and never committed. SQL injection is left to `/security-audit`.
+
+At G2 you choose which follow-up work to start, each as a `fix`, `feature` or `refactor` with its own gates and the volume model in its brief, and whether to commit `database-findings.md` (default no: it describes the code at one commit). The models are set in `agents/database-reviewer.md` and `agents/database-auditor.md`.
+
 ## Session cost
 
 Sessions with many subagents are hard to budget. `skills/session-cost/scripts/session-cost.mjs` reads the local opencode database (`~/.local/share/opencode/opencode.db`) and, given the id of the parent session, follows every sub-session to report total cost, a cost tree, and breakdowns by agent and by model, with token and cache-hit stats.
@@ -257,7 +279,7 @@ Requires Node 22.5+, no dependencies; the database is opened read-only. Costs ar
 Each workflow works in `docs/work/<date>-<slug>/` inside the target project:
 
 - versioned with the work: `spec.md`, `decisions.md`, `findings.md`; in site work also `facts.md`, `strategy.md` and the content files;
-- local only (git-ignored): `brief.md`, `plan.md`, `invariants.md`, `repro.md`, `design-interview.md`, `site-interview.md`, `design-review.md`, `closure-plan.md`, `closure-evidence.md`, `closure.md`, `state.md`; in a batch, `batch.json`, `summary.md` and `logs/`; in a security audit, `surface.md`, `audit-plan.md`, `evidence/` and `security-findings.md`, which you may choose to commit at delivery.
+- local only (git-ignored): `brief.md`, `plan.md`, `invariants.md`, `repro.md`, `design-interview.md`, `site-interview.md`, `design-review.md`, `closure-plan.md`, `closure-evidence.md`, `closure.md`, `state.md`; in a batch, `batch.json`, `summary.md` and `logs/`; in a security audit, `surface.md`, `audit-plan.md`, `evidence/` and `security-findings.md`, which you may choose to commit at delivery; in a database audit, `data-surface.md`, `audit-plan.md`, `evidence/` and `database-findings.md`, likewise.
 
 UI prototypes are not work artifacts: they live in the project's prototype system, described below.
 
@@ -273,6 +295,23 @@ Whoever writes or reviews production code follows `skills/code-design`, a pragma
 - the refactor workflow names the problems its target design removes in the same terms.
 
 It never overrides `docs/conventions.md` or the established structure of the codebase, and is never a reason to restructure code outside the task.
+
+## Data access
+
+Code that reads or writes a data store follows `skills/data-access`, written for the volume the data will reach rather than for the rows in the development database. Each main entity has a **volume class**: bounded (configuration, lookups), growing (accounts, orders, documents), large (events, logs, messages). The classes are stated in the greenfield spec, in a feature's data changes or at a database audit's first gate, and recorded in `docs/architecture.md`; when an entity has none, the agent infers it and says so.
+
+The skill reads each practice from a signal in the task: a query per row in a loop, an unbounded list, a hot query no index serves, an invariant without a constraint, a read-modify-write race, an external call inside a transaction, a migration that rewrites or locks a populated table. Without a signal the code stays plain: a cache, read replicas, partitioning or an index on every column, with no declared need, count as defects too.
+
+**One reference per engine**, read only for the engine the task touches: PostgreSQL, MySQL and MariaDB, SQLite, SQL Server, MongoDB, Redis. A task on MySQL queries reads `reference/mysql.md` alone, even when the project also runs Redis. Two more references are read only when needed: `orm-guards.md` (N+1 guards and query-count assertions by stack) and `volume-check.md` (measuring query plans on a throwaway database loaded with synthetic data).
+
+- `@implementer` loads it when a task touches persistence, and reports its data-access moves and the volume classes it inferred;
+- `@task-reviewer` reports `data` findings: Critical when data can be lost or corrupted, Important for a realistic failure at the entity's volume class (a query in a loop or an unbounded read on a hot path, a missing index on a growing table, an unsafe migration, a missing constraint where concurrent writes make violations realistic), Minor otherwise;
+- `@escalator` looks at the database first when a failure involves it;
+- the closure review checks migrations, indexes, bounds and constraints across the whole change, and runs a **volume check** when a feature's spec puts a query on a hot path over a large entity, or a refactor has a performance invariant;
+- a fix of slowness, timeouts or lock contention is reproduced with a volume check when only volume shows it, and measured again after the fix;
+- a greenfield project turns on the **N+1 guard** of its stack in development and test in its walking skeleton (`preventLazyLoading` in Laravel, `strict_loading` in Rails, `raiseload` in SQLAlchemy and so on), or adds query-count assertions where the stack has none; in an existing project the guard is proposed as a convention, never turned on silently.
+
+Tests run on the same engine as production: SQLite in place of PostgreSQL hides the very problems the skill is about.
 
 ## E2E tests
 
@@ -322,7 +361,7 @@ Once per project, yours. The first time a greenfield, feature or refactor touche
 | refactor | at G1, if the perimeter includes UI code and no preference exists | followed | every step | every step, closure review |
 | fix | never: follows the preference, off without one | followed | the fix task | the fix task; closure review only when G-fix was opened |
 | design-init | at its first round, only the missing answers | built from the code | — | optional critique |
-| spike, docs-init, security-audit | never: always off | — | — | — |
+| spike, docs-init, security-audit, database-audit | never: always off | — | — | — |
 
 Every task is checked twice: `@implementer` on its own diff before committing, `@task-reviewer` on the commits. Prototype states are scanned by `@ui-prototyper` at desktop and mobile width, and the prototype gate shows what is left. The design review runs once per work, after the last task; its P0–P1 issues are fixed like Important findings.
 
@@ -376,7 +415,7 @@ Greenfield writes both; feature, fix, refactor, env-init and site keep them curr
 
 `docs/conventions.md` is different: it prescribes how code is written in the project, to correct the model where it tends to err. Workflows collect evidence of such errors (your corrections at gates, recurring review findings, guesses between inconsistent patterns) and propose at most three entries at delivery. **Nothing enters the file unless you accept it explicitly**, entry by entry.
 
-Every workflow except spike starts from the docs to find where to work, and every one except spike and security-audit ends with a **docs sync** step: `@doc-writer` maps the diff to the impacted docs through `covers`, updates them, `FEATURES.md` and `ARCHITECTURE.md`, documents new areas and adds the `CHANGELOG.md` entry ([Keep a Changelog](https://keepachangelog.com), rules in `skills/project-changelog`). The closure review checks all of them. Projects without docs get them incrementally, as work touches the code, or all at once with `/docs-init`.
+Every workflow except spike starts from the docs to find where to work, and every one except spike, security-audit and database-audit ends with a **docs sync** step: `@doc-writer` maps the diff to the impacted docs through `covers`, updates them, `FEATURES.md` and `ARCHITECTURE.md`, documents new areas and adds the `CHANGELOG.md` entry ([Keep a Changelog](https://keepachangelog.com), rules in `skills/project-changelog`). The closure review checks all of them. Projects without docs get them incrementally, as work touches the code, or all at once with `/docs-init`.
 
 `skills/project-docs/scripts/check-docs.mjs` (Node 18+, no dependencies) checks a project's docs: covers matching real files, links, index completeness, uncovered code; with `--changed <base>` it lists the docs a change impacts.
 
