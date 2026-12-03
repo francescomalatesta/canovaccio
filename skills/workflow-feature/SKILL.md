@@ -53,7 +53,7 @@ Write `spec.md` using `superpowers:brainstorming` as technique. Clarifying quest
 
 When the feature adds or changes pages of a public site built with `workflow-site` (the project has `docs/site.md`), their words are not written in the spec: dispatch `@copywriter` with the spec, the site's strategy if the user points to it, and a `facts.md` for what the new copy claims, following `site-content`. The content file is presented with the spec at its gate, `@implementer` transcribes it with the site's blocks, and `site-check` on the changed routes is part of each task's verification.
 
-Dispatch `@spec-reviewer` with the request, `brief.md` and `spec.md`. Fix BLOCKING findings; list at the next gate any finding you chose not to address, with the reason.
+When the spec goes to G1a on its own (a prototype is needed), dispatch `@spec-reviewer` with the request, `brief.md` and `spec.md`; fix BLOCKING findings and list at G1a any finding you chose not to address, with the reason. Otherwise the spec is reviewed together with the plan in phase 4, in one dispatch.
 
 When the feature changes the UI and the project has no Impeccable preference yet, its first gate (G1a or G1) also asks it (see Impeccable in `workflow-rules`).
 
@@ -69,13 +69,13 @@ On approval, commit the prototype and record the commit in `state.md`. It become
 
 Write `plan.md` using `superpowers:writing-plans`:
 
-- tasks are vertical slices, each delivering observable behavior with its own tests;
+- tasks are vertical slices, each delivering observable behavior with its own tests, sized as Task size in `workflow-rules` says: as few as the reviewable boundaries allow;
 - each task names its acceptance criteria and verification (unit, integration, E2E where it completes an important journey);
 - dependencies between tasks are explicit;
 - every requirement in `spec.md` is owned by at least one task;
 - when the feature adds or changes tests that persist data and the project has no test data isolation (see `AGENTS.md`), the first task sets it up; it is engineering support, listed at the gate, not a product change.
 
-Dispatch `@spec-reviewer` with spec and plan. Fix BLOCKING findings; list at the gate any finding you chose not to address, with the reason.
+Dispatch `@spec-reviewer` once: for G1, with the request, `brief.md`, `spec.md` and `plan.md`, reviewing both; for G1b, with the approved spec as authority and `plan.md` to review. Fix BLOCKING findings; list at the gate any finding you chose not to address, with the reason.
 
 Present **G1** (spec+plan) or **G1b** (plan).
 
@@ -106,7 +106,7 @@ Present **G2** with `closure.md`, the list of commits and the integration option
 
 A session started by canovacc.io with `mode: plan-only` (see canovacc.io in `workflow-rules`) plans one story of a batch. canovacc.io runs one such session per story, in order, each seeing the specs of the stories before it, then approves them all at its batch gate; the stories are then delivered in unattended mode.
 
-- **Phases 0 to 4** run as above: setup (with the canovacc.io lines in `state.md`), discovery, spec with `@spec-reviewer`, plan with `@spec-reviewer`. Discovery does not bring the environment up: nothing in plan-only runs the project. Clarifying questions are allowed while drafting, asked with the `question` tool and batched rather than one per turn.
+- **Phases 0 to 4** run as above: setup (with the canovacc.io lines in `state.md`), discovery, spec, plan, then spec and plan reviewed together by one `@spec-reviewer` dispatch. Discovery does not bring the environment up: nothing in plan-only runs the project. Clarifying questions are allowed while drafting, asked with the `question` tool and batched rather than one per turn.
 - **Earlier stories.** `earlier-specs:` lists the `spec.md` of the stories planned before this one. Read them: the story is planned against the code as it will be when they are done, and its plan names what it builds on from them, by their specs. Every task the unattended session runs must be decidable from the approved artifacts: settle product decisions now, in the spec or in `decisions.md`, since nobody answers questions later.
 - **Delivery constraints.** `delivery-constraints:` is quoted in `brief.md` under Delivery constraints, as written. A constraint the story cannot meet is written in Notes for the batch gate, never resolved silently.
 - **Prototype.** A story whose spec has material UX changes needs a prototype, which plan-only does not build: once the spec shows it, set `Status: blocked` with "needs a prototype: run as a single feature" in Notes, and end the session.

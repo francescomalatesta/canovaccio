@@ -71,7 +71,7 @@ On approval, commit the prototype and record the commit in `state.md`. It become
 Write `plan.md` using `superpowers:writing-plans`:
 
 - **task 1 is a walking skeleton**: project scaffold (when the product has a UI, extending the one created with the prototype system in phase 3 and keeping the system working), the quality baseline wired and passing (tests, lint, type check), the app starting locally, one thin end-to-end path through the architecture with an E2E smoke test, tests and E2E running on the dedicated test database when tests persist data, the N+1 guard of the quality baseline turned on in development and test (or the query-count helper with its first assertion), the services the project needs (if any) started and stopped with one documented command each, ports on `127.0.0.1`, the project isolated as `project-isolation` describes (`.canovaccio/isolation.json`, every host port and global name from a slot variable, `isolation.mjs check` passing), and a README stating how to install, run and test the project, including where test data goes;
-- following tasks are vertical slices of the core journeys, each with its own tests and acceptance criteria;
+- following tasks are vertical slices of the core journeys, each with its own tests and acceptance criteria, sized as Task size in `workflow-rules` says;
 - every requirement in `spec.md` is owned by at least one task.
 
 Dispatch `@spec-reviewer` with spec and plan. Fix BLOCKING findings; list at the gate any finding you chose not to address, with the reason.

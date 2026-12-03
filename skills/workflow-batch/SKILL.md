@@ -44,7 +44,7 @@ Bring the environment up (see Environment in `workflow-rules`).
 
 ### 2. Stories
 
-For each story, in order, create its work directory `docs/work/<YYYY-MM-DD>-<story-slug>/` with `brief.md` (the story as given, quoted, and the batch it belongs to) and `state.md`, then write its `spec.md` and `plan.md` as `workflow-feature` does (phases 2 and 4), each reviewed by `@spec-reviewer`. Clarifying questions are allowed while drafting; batch them across stories rather than asking one per turn.
+For each story, in order, create its work directory `docs/work/<YYYY-MM-DD>-<story-slug>/` with `brief.md` (the story as given, quoted, and the batch it belongs to) and `state.md`, then write its `spec.md` and `plan.md` as `workflow-feature` does (phases 2 and 4), the two reviewed together by one `@spec-reviewer` dispatch per story. Clarifying questions are allowed while drafting; batch them across stories rather than asking one per turn.
 
 A story is planned against the code as it will be when the stories before it are done: its plan names what it builds on from earlier stories, by their specs. Every task the unattended session runs must be decidable from the approved artifacts: settle product decisions now, in the spec or in `decisions.md`, since nobody answers questions later.
 
