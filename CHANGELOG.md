@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Sub-items of the tracked item are read in discovery and paired with the plan's tasks, approved with the plan, so they move with their own implementation and review
 
 ### Changed
+- Pipelined review: the review of a task runs at the same time as the implementation of the next one when that one does not depend on it and the review needs no run on the working tree; the reviewer reads the task through git at its commit range and lists the runs it could not make, and fix rounds and escalations are still reviewed before anything else
 - The closing steps run together: after the last task, the final verification runs in the background (`verify.mjs start` and `wait`, `--batch` for a story of a batch) while `@doc-writer` syncs the docs, `@closure-reviewer` plans the review and, when due, `@design-reviewer` reviews the UI; the docs are committed once the verification has recorded
 - A closure plan with more than ten items splits them into two or three lanes, executed by one `@closure-auditor` each at the same time: lane 1 runs the commands, the others only read and quote
 - Each task's affected tests and scoped quality checks run once on its commit, recorded by `verify.mjs task-run`; the task reviewer reads the record with `verify.mjs task-check` and runs only what it misses or has a reason to doubt, instead of running the same commands again

@@ -48,6 +48,8 @@ When re-dispatched with review findings (`superpowers:receiving-code-review`): f
 
 If you find a requirement contradiction or a missing product decision, do not implement the affected part; report what is done, what is blocked and why.
 
+The previous task may still be under review while you work (a pipelined review). If something it built breaks what your task needs, do not fix it in your task: report it as an open issue, with the evidence.
+
 Report:
 
 - files changed and commits;

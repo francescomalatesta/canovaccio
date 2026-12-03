@@ -168,7 +168,8 @@ Work artifacts are the history of one piece of work. The rest of `docs/` holds t
 
 ## Tasks
 - [x] T1 export endpoint — implementer → review: needs fixes → implementer → review: approved
-- [ ] T2 download button — implementer → review: pending — #43 In review
+- [ ] T2 download button — a1b2c3d..d4e5f6a — implementer → review: pending (pipelined) — #43 In review
+- [ ] T3 export filters — implementer (pipelined with T2's review) → review: pending
 
 ## Notes
 - T2 blocked on nothing; next action: dispatch implementer.
@@ -195,9 +196,9 @@ If the user stops a workflow, set `Status: abandoned` with the reason in Notes a
 Two rules hold in every workflow, for every task, with no exception:
 
 - **One task, one implementer.** Each dispatch of `@implementer` carries exactly one task of the plan, or one fix round of that task. Never two tasks in one dispatch, however small or related they are; never a task split across a dispatch that also starts the next one.
-- **Every implementer is followed by a task reviewer.** After each dispatch of `@implementer` or `@escalator` that produced commits, `@task-reviewer` reviews those commits before anything else happens: before the next task, a fix round, the docs sync or a gate. One review covers one task only.
+- **Every implementer is followed by a task reviewer.** After each dispatch of `@implementer` or `@escalator` that produced commits, `@task-reviewer` reviews those commits before anything else happens: before the next task, a fix round, the docs sync or a gate. One review covers one task only. The one exception is the next task of the plan when it does not depend on this one: its implementation may run while this review does (see Pipelined review).
 
-Not allowed: skipping the review because a task looks trivial, reviewing two tasks together, the controller fixing a finding itself instead of sending it back, moving on before the review result is in. A task is done only when `@task-reviewer` approved it and `state.md` records it.
+Not allowed: skipping the review because a task looks trivial, reviewing two tasks together, the controller fixing a finding itself instead of sending it back, moving on before the review result is in except as Pipelined review allows. A task is done only when `@task-reviewer` approved it and `state.md` records it.
 
 For every implementation task:
 
@@ -215,7 +216,26 @@ For every implementation task:
 
 This replaces the fix-round limits of `superpowers:subagent-driven-development`, and overrides any grouping of tasks it or another skill suggests.
 
-Before dispatching the next task, check its predecessor's line in the Tasks section of `state.md`: each implementer and escalator round followed by its review, and the review's verdict last; with a tracker item, the item recorded at the status its review reached, or held.
+Before dispatching the next task, check its predecessor's line in the Tasks section of `state.md`: each implementer and escalator round followed by its review, and the review's verdict last, or its review dispatched together with this task as a pipelined pair; with a tracker item, the item recorded at the status its review reached, or held.
+
+**Pipelined review.** The review of task N may run at the same time as the implementation of task N+1, dispatched together in the foreground, when all of these hold:
+
+- N+1 does not depend on N: the plan lists no dependency between them, and N+1 uses nothing N produces;
+- N is a first implementation round, not a fix round or an escalation, which are reviewed before anything else;
+- `verify.mjs task-check <work-dir> N --commit <N's last commit>` holds, so the review needs no run on the working tree;
+- N's review needs no other command on the working tree: with Impeccable on, N changed no UI files (the design check reads the tree); in an isolated project, N changed no compose, dev server, test or E2E configuration (`isolation.mjs check` reads it).
+
+Then:
+
+1. Record N's commit range in its line of the Tasks section, and mark N+1's line as pipelined with N's review.
+2. Dispatch together `@task-reviewer` for N, saying the review is pipelined, with the commit range and the `task-check` command; and `@implementer` for N+1, starting from N's last commit. Reconcile the tracker before both, when the tasks have items.
+3. When both have returned:
+   - N approved: N is done. N+1 goes to its review, which may in turn be pipelined with N+2 by the same rule.
+   - N needs fixes: run N's fix rounds as the Review loop says, on top of N+1's commits, each reviewed before anything else; then review N+1, whose range the reviewer reads together with the fix commits that touched the same files.
+   - The reviewer listed runs it could not make while N+1 was being written: dispatch `@task-reviewer` for N again, not pipelined, scoped to those runs, before N+1's review.
+4. The docs sync, the closing steps and any gate wait until every task's review is in.
+
+Pipelining saves time only between tasks that do not depend on each other: when the plan has a chain of dependent tasks, they keep the plain loop.
 
 ## Test scope and final verification
 

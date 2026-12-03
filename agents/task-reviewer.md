@@ -42,10 +42,13 @@ Severity:
 
 When re-reviewing after fixes, check the previous findings and the new changes only.
 
+**Pipelined review.** When the controller says the review is pipelined, another task is being written in the working tree while you review: read this task only through git, at its commit range (`git diff <base>..<last>`, `git show <last>:<path>`), never through the files of the working tree, and run no project command (no tests, no build, no app, no design or isolation check). Rely on the `task-check` record for the tests and checks. When the review needs a run the record does not cover, list it under Runs requested with the exact command and why, and give your verdict on everything else; the controller has it run once the other task is done.
+
 Return:
 
 - Compliance: PASS or FAIL, with evidence;
 - Checks: the `task-check` result, whether its selection covers the change, and the commands you ran yourself with their result and why;
 - Findings: by severity, with file:line; tag `convention` those about how code is written here (a `docs/conventions.md` violation, or inconsistency with an established pattern of the codebase), `structure` those from `code-design`, `data` those from `data-access`, and `design` those from the design check;
 - Design check, when Impeccable is on: the command, its summary line, findings dismissed as false positives with the reason, or why it did not run;
-- Assessment: Needs fixes if compliance FAILs or any Critical or Important finding exists, otherwise Approved.
+- Runs requested, in a pipelined review: each command and why, or "none";
+- Assessment: Needs fixes if compliance FAILs or any Critical or Important finding exists, otherwise Approved (pending the runs requested, if any).

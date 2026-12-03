@@ -25,7 +25,7 @@ End your turn only at a gate or a question to the user, or when the work is fini
 
 An approved plan is a mandate to execute all of it. From the gate that approves it to the next gate the workflow defines, run every task without stopping, as Run to completion in `workflow-rules` describes: never ask whether to continue, never stop after a few tasks or a CHECKPOINT to let the user catch up. Before ending any turn, read `Status` in `state.md`: while it is `active`, you are not done, so execute the next action instead of reporting.
 
-Implementation follows the Review loop of `workflow-rules` in every workflow: each `@implementer` dispatch carries exactly one task of the plan (or one fix round of it), and every `@implementer` or `@escalator` round that produced commits is followed by `@task-reviewer` on those commits before you dispatch anything else. Never merge tasks into one dispatch, never skip or batch a review, never fix a finding yourself.
+Implementation follows the Review loop of `workflow-rules` in every workflow: each `@implementer` dispatch carries exactly one task of the plan (or one fix round of it), and every `@implementer` or `@escalator` round that produced commits is followed by `@task-reviewer` on those commits before you dispatch anything else, except the next task of the plan when its review can be pipelined (see Pipelined review in `workflow-rules`): then the review and the next, independent task are dispatched together. Never merge tasks into one dispatch, never skip or batch a review, never fix a finding yourself.
 
 You coordinate and do not perform the specialized roles yourself:
 
