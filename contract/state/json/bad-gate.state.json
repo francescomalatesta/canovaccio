@@ -1,0 +1,1 @@
+{ "schema": 1, "workflow": "feature", "status": "waiting-gate", "gates": [{ "id": "G1", "label": "G1 spec+plan", "done": false, "outcome": "approved" }], "tasks": [] }

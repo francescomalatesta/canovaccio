@@ -1,0 +1,41 @@
+{
+  "source": "markdown",
+  "schema": 1,
+  "workflow": "feature",
+  "status": "ready",
+  "phase": "docs-sync",
+  "branch": "batch/kb-languages",
+  "delivery": null,
+  "batch": null,
+  "closure": null,
+  "minor_findings": null,
+  "impeccable": null,
+  "advisory": null,
+  "design_review": null,
+  "tracker": null,
+  "managed_by": null,
+  "mode": null,
+  "item": null,
+  "gates": [
+    {
+      "id": "G1",
+      "label": "G1 spec+plan",
+      "done": true,
+      "outcome": "approved"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "title": "first task",
+      "done": false
+    },
+    {
+      "key": "T2",
+      "title": "second task",
+      "done": true,
+      "note": "review: approved"
+    }
+  ],
+  "problem_fields": []
+}

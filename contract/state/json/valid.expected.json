@@ -1,0 +1,48 @@
+{
+  "source": "json",
+  "schema": 1,
+  "workflow": "feature",
+  "status": "ready",
+  "phase": "implementation",
+  "branch": "batch/kb-languages",
+  "delivery": "unattended",
+  "batch": null,
+  "closure": "PASS",
+  "minor_findings": null,
+  "impeccable": null,
+  "advisory": null,
+  "design_review": null,
+  "tracker": null,
+  "managed_by": "canovacc.io",
+  "mode": "unattended",
+  "item": "FAT-42",
+  "gates": [
+    {
+      "id": "G1",
+      "label": "G1 spec+plan",
+      "done": true,
+      "outcome": "approved",
+      "date": "2026-11-30",
+      "detail": "spec.md, plan.md"
+    },
+    {
+      "id": "G2",
+      "label": "G2 delivery",
+      "done": false
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "title": "export endpoint",
+      "done": true,
+      "note": "implementer → review: approved"
+    },
+    {
+      "key": "T2",
+      "title": "download button",
+      "done": false
+    }
+  ],
+  "problem_fields": []
+}

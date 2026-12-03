@@ -11,14 +11,14 @@ These rules apply to every workflow. A workflow skill defines its phases and gat
 
 **GATE** — a blocking human decision.
 
-1. Make sure the artifact under decision is written to disk and `state.md` is current: `Status: waiting-gate`, and the gate's line in its Gates section unchecked. An unplanned gate first gets a line there, with a label of its own: `U<n> <reason>`, numbered in the order they open (`U1 escalation`, `U2 scope`).
+1. Make sure the artifact under decision is written to disk and `state.md` is current: `Status: waiting-gate`, and the gate's line in its Gates section unchecked (`state.mjs set <work-dir> status waiting-gate`; see Changing the state). An unplanned gate first gets a line there, with a label of its own: `U<n> <reason>`, numbered in the order they open (`U1 escalation`, `U2 scope`), added with `state.mjs gate <work-dir> add "U1 escalation"`.
 2. Ask it with the `question` tool, always, unplanned gates included. A gate is never plain text at the end of a turn: no app can tell that apart from any other message.
    - The question's header starts with the gate's label exactly as in the Gates section of `state.md` (`G1 spec+plan`, `G2 delivery`, `G-proto`, `U1 escalation`). Keep labels short: the header is a short title.
    - The question's text names the artifacts under decision by path, then gives a short summary of what it decides, the open questions and what you will do after approval. A longer presentation may come before it in the same message.
    - **Presenting the same gate again** (after "approved with changes" with a material change, or after "rejected") uses the same label. The text starts with "What changed:", a short list that maps each of the user's notes to the change made.
 3. Do not proceed past the gate until the answer is in. When the question is dismissed without an answer, leave `Status: waiting-gate` and end the turn: the user's next message is the answer.
 4. Handle the answer, then set `Status: active` again:
-   - **approved** → record it in `state.md` (gate, date, artifact) and proceed;
+   - **approved** → record it in `state.md` (`state.mjs gate <work-dir> G1 approved --detail "<artifacts>"`, `answered` for an unplanned gate) and proceed;
    - **approved with changes** → apply them; if a change is material to what was approved (see Material change below), present the result again, otherwise record it in `decisions.md` as "Applied after approval: <change> (<gate>)" and proceed;
    - **rejected or redirected** → revise, or propose another workflow, and present again.
 
@@ -74,7 +74,7 @@ Each of these sets `Status: waiting-gate` in `state.md`, with the reason in Note
 - stop because many tasks remain, the context is filling up or a compaction happened: progress is on disk and compaction is automatic;
 - stop to ask a question the approved artifacts already answer, or a routine engineering decision (see Autonomy in `AGENTS.md`).
 
-**End-of-turn check.** Before ending a turn, read `Status` in `state.md`. `waiting-gate`, `closed` or `abandoned`; `ready` or `blocked` in plan-only and unattended work and in a batch; `running` in a batch: you may end it. `active`: do not end the turn; execute the next action that `state.md` records. A turn that ends with `Status: active` is a stall, and the end-of-turn report is not a reason to stop.
+**End-of-turn check.** Before ending a turn, read the status with `state.mjs show <work-dir>`. `waiting-gate`, `closed` or `abandoned`; `ready` or `blocked` in plan-only and unattended work and in a batch; `running` in a batch: you may end it. `active`: do not end the turn; execute the next action that `state.md` records. A turn that ends with `Status: active` is a stall, and the end-of-turn report is not a reason to stop.
 
 ## Work directory and artifacts
 
@@ -110,6 +110,7 @@ Each workflow instance works in `docs/work/<YYYY-MM-DD>-<slug>/` inside the targ
 | `task-checks.md`, `task-checks/` | the checks of each task recorded by `verify.mjs task-run`, and their output | no |
 | `closure.md` | written by the controller: final review verdict, verification evidence, deferred minor findings, flaky tests found, convention proposals, detector ignore proposals | no |
 | `state.md` | workflow state, see below | no |
+| `state.json` | the fields, gates and tasks of the state, written only by `state.mjs`: what tools and apps read (see state.md below) | no |
 
 Artifacts are written in English, whatever the language of the request or of the gate answers; `brief.md` may quote the request verbatim (see Language in `AGENTS.md`). Only the artifacts the active workflow uses are created. `decisions.md` is created on the first decision worth recording; do not create it empty.
 
@@ -136,30 +137,24 @@ Work artifacts are the history of one piece of work. The rest of `docs/` holds t
 
 ## state.md
 
-`state.md` is the source of truth for where a workflow is. Keep it short and current:
+`state.md` is the source of truth for where a workflow is, for you and for the user. Its top part, the workflow's fields, Gates and Tasks, is read by tools and apps too (`batch.mjs`, canovacc.io), so it is never written by hand: **`state.mjs` keeps it in `state.json` and regenerates it** as the managed block at the top of `state.md`, between `<!-- canovaccio:state:start … -->` and `<!-- canovaccio:state:end -->`. Everything below the block (Environment, Notes, Verification and the other sections) is yours to write, as before.
 
 ```markdown
+<!-- canovaccio:state:start — generated by state.mjs from state.json: change it with state.mjs, never by hand -->
 # State
 
 - Workflow: feature
-- Status: active            <!-- active | waiting-gate | ready | blocked | closed | abandoned; queued | running in a batch -->
+- Status: active
 - Phase: implementation
 - Branch: feature/csv-export
-- Minor findings: defer     <!-- fix | defer -->
-- Impeccable: on            <!-- on | off -->
-- Advisory: exclude         <!-- minor | exclude; only when Impeccable is on -->
-- Design review: on         <!-- on | off; only when Impeccable is on -->
-- Tracker: #42 — In progress · parents: #40 In progress, #12 In progress <!-- item of the work and its parents with their last status; only with a task tracker, see project-tracker -->
-- Managed by: canovacc.io    <!-- these three lines only in work started by canovacc.io, see canovacc.io below -->
-- Mode: interactive          <!-- interactive | plan-only | unattended -->
+- Minor findings: defer
+- Impeccable: on
+- Advisory: exclude
+- Design review: on
+- Tracker: #42 — In progress · parents: #40 In progress, #12 In progress
+- Managed by: canovacc.io
+- Mode: interactive
 - Item: FAT-42
-
-## Environment
-- Started: `docker compose up -d db redis` — ready: `docker compose exec db pg_isready`
-- Already running, left as is: none
-- E2E: local                <!-- local | docker: <command> | not runnable: <reason>; see E2E runner in AGENTS.md -->
-- Scoped runs: `mix test --stale`; one test `mix test <file>:<line> --seed <n>`; `mix format --check-formatted <files>`; `mix credo diff --from-git-merge-base main` <!-- see Scoped runs under Environment -->
-- Throwaway: none            <!-- containers and volumes outside the environment, removed at the end -->
 
 ## Gates
 - [x] G1 spec+plan — approved 2026-09-27 — spec.md, plan.md
@@ -168,8 +163,16 @@ Work artifacts are the history of one piece of work. The rest of `docs/` holds t
 
 ## Tasks
 - [x] T1 export endpoint — implementer → review: needs fixes → implementer → review: approved
-- [ ] T2 download button — a1b2c3d..d4e5f6a — implementer → review: pending (pipelined) — #43 In review
+- [ ] T2 download button — a1b2c3d..d4e5f6a, implementer → review: pending (pipelined), #43 In review
 - [ ] T3 export filters — implementer (pipelined with T2's review) → review: pending
+<!-- canovaccio:state:end -->
+
+## Environment
+- Started: `docker compose up -d db redis` — ready: `docker compose exec db pg_isready`
+- Already running, left as is: none
+- E2E: local
+- Scoped runs: `mix test --stale`; one test `mix test <file>:<line> --seed <n>`; `mix format --check-formatted <files>`; `mix credo diff --from-git-merge-base main`
+- Throwaway: none
 
 ## Notes
 - T2 blocked on nothing; next action: dispatch implementer.
@@ -185,7 +188,44 @@ Work artifacts are the history of one piece of work. The rest of `docs/` holds t
 - Money amounts are integer cents, never floats — task-reviewer flagged floats in T1 and T3
 ```
 
+**The fields and their values.** `state.mjs` refuses any other value, with the list of the allowed ones:
+
+| Field | Values |
+|---|---|
+| `workflow` | `greenfield`, `site`, `feature`, `refactor`, `fix`, `spike`, `docs-init`, `design-init`, `security-audit`, `database-audit`, `env-init`, `batch` |
+| `status` | `active`, `waiting-gate`, `ready`, `blocked`, `closed`, `abandoned`; `queued`, `running` in a batch |
+| `phase` | the current phase's name as its heading in the workflow skill gives it, in kebab-case: `setup`, `discovery`, `spec`, `plan`, `implementation`, `docs-sync`, `closure`, `delivery`, … |
+| `branch` | the work's branch name, and nothing after it |
+| `minor-findings` | `fix`, `defer` |
+| `impeccable`, `design-review` | `on`, `off` (`design-review` only when Impeccable is on) |
+| `advisory` | `minor`, `exclude` (only when Impeccable is on) |
+| `tracker` | the item of the work and its parents with their last status, one line (only with a task tracker, see `project-tracker`) |
+| `managed-by`, `mode`, `item` | only in work started by canovacc.io, see canovacc.io below: `canovacc.io`; `interactive`, `plan-only`, `unattended`; the tracker key |
+| `delivery`, `batch`, `closure` | in a story of a batch: `unattended`; the batch's work directory; `PASS` or `FAIL` |
+
 `ready` and `blocked` belong to stories that end without a gate: `ready` when the session's work is done (planned in plan-only, delivered in unattended mode), `blocked` when it cannot go on without the user, with what is needed in Notes. `queued` is a story planned and waiting for its first unattended session, `running` a batch whose runner works (see `workflow-batch`).
+
+**Changing the state.** Throughout these rules and the workflow skills, "set `Status: ready`", "record G1 as approved", "check T2" and the like mean the `state.mjs` command that does it:
+
+```bash
+node <skill-dir>/scripts/state.mjs init <work-dir> --workflow feature --phase setup   # at setup; adds the header fields given
+node <skill-dir>/scripts/state.mjs set <work-dir> status waiting-gate phase spec      # one or more fields
+node <skill-dir>/scripts/state.mjs unset <work-dir> design-review
+node <skill-dir>/scripts/state.mjs gate <work-dir> add "U1 escalation"               # a gate's line, unchecked
+node <skill-dir>/scripts/state.mjs gate <work-dir> G1 approved --detail "spec.md, plan.md"   # dated today; answered for an unplanned gate
+node <skill-dir>/scripts/state.mjs gate <work-dir> G1 open                            # presented again
+node <skill-dir>/scripts/state.mjs task <work-dir> add T1 "export endpoint"
+node <skill-dir>/scripts/state.mjs task <work-dir> T1 note "implementer → review: pending"
+node <skill-dir>/scripts/state.mjs task <work-dir> T1 done --note "implementer → review: approved"
+node <skill-dir>/scripts/state.mjs show <work-dir>                                     # the state as tools read it
+```
+
+`state.mjs` is `scripts/state.mjs` in this skill's directory, next to `verify.mjs`; Node 18+, no dependencies. Its other commands: `task <work-dir> <key> title|open|remove`, `check <work-dir>` (`state.json` is valid and the block matches it) and `render <work-dir>` (rewrites the block from `state.json`). A refused value exits 2 and writes nothing: run it again with an allowed value, never write the line by hand instead.
+
+- Never edit the managed block or `state.json` by hand: a change made there is not read, and `check` reports it. If it happened, run `render` and make the change with `state.mjs`.
+- Notes, the task notes and the gate details are free text on one line; put the explanation of a status in Notes, never after the value.
+- **The plan's tasks.** When `plan.md` is written, add each of its tasks with `task add`, with the key and title of its heading (`T1`, `T2` …), in plan order; when an approved change adds, removes or renames a task, change the list the same way. The Tasks section is the ledger the Review loop and canovacc.io read, whatever format `plan.md` uses.
+- **Work started before `state.json`.** When resuming a work directory that has a `state.md` but no `state.json`, run `state.mjs import <work-dir>` first: the header, Gates and Tasks become the managed block and the other sections stay. When it reports a value it cannot read, give it as an option (`--status active`).
 
 Update it at every phase transition, gate decision and completed task, before reporting to the user. When resuming, continue from the first incomplete step; never re-run completed tasks.
 
@@ -274,14 +314,14 @@ A story started by canovacc.io with `mode: unattended`, `fix`, `resume` or `clos
 
 In an **`unattended`** session:
 
-1. **Resume.** Load the story's workflow skill (`workflow-feature`), re-read `state.md` and the artifacts it references, set `Mode: unattended` and `Status: active`. In the first session, check G1 in the Gates section as approved at canovacc.io's batch gate, with the date. A session that finds `active` was interrupted: continue from the first incomplete step.
+1. **Resume.** Load the story's workflow skill (`workflow-feature`), re-read `state.md` and the artifacts it references, set `Mode: unattended` and `Status: active` (`state.mjs set <work-dir> mode unattended status active`). In the first session, record G1 as approved at canovacc.io's batch gate (`state.mjs gate <work-dir> G1 approved --detail "approved at the batch gate"`). A session that finds `active` was interrupted: continue from the first incomplete step.
 2. **Drift check**, in the first session of the story (`Mode: plan-only` when it starts). The plan was written before the stories ahead of it were built: compare it with the code as it is now. Adjustments that keep the spec (a file moved, a helper named differently) go in `decisions.md`; a plan that no longer holds (an interface it builds on differs materially, a requirement already met or contradicted) blocks the story.
 3. **Environment.** Bring it up if it is down (see Environment), and record it.
 4. **Branch.** Check out `branch:` when it exists, otherwise create it from `base:`, and record it in `state.md` as `Branch`. Never switch to another branch afterwards. Do what the first workflow in a project sets up (see Work directory and artifacts) when it is missing, and commit it on that branch.
 5. **Work.** Run the workflow's implementation, docs sync and closure phases without stopping. The base of the closure review is `base:`, not the base branch.
 6. **No questions.** Wherever a gate or a question would open (an unplanned gate, a closure that failed twice, an escalation that did not converge, a product decision the approved artifacts do not settle), do not ask and do not guess: write in Notes what is needed to go on, with the options when there are some, set `Status: blocked` and end the session. Permissions are asked as usual, and canovacc.io answers them; a rejected permission the work cannot do without blocks the story the same way.
 7. **Final verification.** Run it with `verify.mjs run <work-dir>` (or `start` and `wait`, alongside the docs sync: see Closing in parallel) and the commands of `verify:`, one argument each, or the project's full verification when the header has none, after committing the work (see Test scope and final verification). It is the only record canovacc.io reads: a run written by hand, or a record edited by hand, does not count. Commit `spec.md` and `decisions.md` before it when you can; later commits that change only files under `docs/work/` or the docs keep the record valid, any other commit needs a new run.
-8. **Push.** After the closure review passes and `closure.md` is written, put `- Closure: PASS` in the header of `state.md` and make sure `verify.mjs check <work-dir>` says the record holds. Then push `branch:` to the project's remote (`git push -u <remote> <branch>`) through the usual permission request; a project without a remote skips this. Never force-push, never push another branch, never merge, and never open, change or merge a pull request: canovacc.io opens them.
+8. **Push.** After the closure review passes and `closure.md` is written, set `Closure: PASS` (`state.mjs set <work-dir> closure PASS`) and make sure `verify.mjs check <work-dir>` says the record holds. Then push `branch:` to the project's remote (`git push -u <remote> <branch>`) through the usual permission request; a project without a remote skips this. Never force-push, never push another branch, never merge, and never open, change or merge a pull request: canovacc.io opens them.
 9. **End.** Set `Status: ready` and end the session. Leave the environment up for the next story, and leave `closed` to the `close` session.
 
 A **`fix`** session is started when a story at `ready` failed canovacc.io's checks: `failure:` names them and the log. Set `Status: active`, read the log, and fix the cause as a fix task through the Review loop. When the code changed, run the final verification again with `verify.mjs run`, run the closure review scoped as after a FAIL (see Closure review), push and end at `ready` as above. When only the record is at fault (missing, written by hand, on a commit that is no longer HEAD), the fix is running `verify.mjs run` on HEAD: no code change and no closure review are needed. A cause outside the code (the environment, an external service, a check that cannot pass) blocks the story, with the evidence in Notes.
@@ -309,10 +349,10 @@ A **fix session** of a batch is one whose prompt says the green conditions faile
 
 ## canovacc.io
 
-canovacc.io is an app that drives opencode servers with canovaccio installed: it starts sessions, answers their questions and permission requests, and reads `state.md` and the artifacts. canovaccio decides how one piece of work is done; canovacc.io decides how pieces of work are orchestrated. It talks to a session through three channels:
+canovacc.io is an app that drives opencode servers with canovaccio installed: it starts sessions, answers their questions and permission requests, and reads the state and the artifacts. canovaccio decides how one piece of work is done; canovacc.io decides how pieces of work are orchestrated. It talks to a session through three channels:
 
 1. **Into the session: the prompt header** below.
-2. **Out of the session: `state.md`**, which canovacc.io only reads. Its format is the one above.
+2. **Out of the session: the state**, which canovacc.io only reads: `state.json`, written by `state.mjs` (see state.md above), and the other artifacts. Never write `state.json` or the managed block of `state.md` by hand: canovacc.io reads what `state.mjs` wrote, and a value it cannot read stops the work behind a blocked gate.
 3. **Decisions: questions and permissions.** Every gate is a question (see Gates and checkpoints); every permission that asks reaches canovacc.io as a permission request, and it answers both.
 
 **The header.** Every session canovacc.io starts has a prompt that begins with:
@@ -349,13 +389,13 @@ answer: "<the user's answer>"    # resume
 | `plan-only` | plans a story of a batch without opening a gate: Plan-only in `workflow-feature` |
 | `unattended`, `fix`, `resume`, `close` | implement, fix, resume and close a story of a batch that nobody watches: Unattended mode above |
 
-**`state.md`.** When the header is present, setup writes three lines in the header of `state.md`:
+**The state.** When the header is present, setup adds three fields to the state, with `state.mjs init` (or `set`, when the work directory has a state already):
 
-```markdown
-- Managed by: canovacc.io
-- Mode: interactive          <!-- interactive | plan-only | unattended -->
-- Item: FAT-42               <!-- only when the header has item: -->
+```bash
+node <skill-dir>/scripts/state.mjs init <work-dir> --workflow feature --phase setup --managed-by canovacc.io --mode interactive --item FAT-42
 ```
+
+`--item` only when the header has `item:`.
 
 `Mode` is the mode of the work: `fix`, `resume` and `close` sessions leave it as it is, and the first `unattended` session of a story planned in `plan-only` sets it to `unattended`. `Item` names the tracker item of the work. canovacc.io moves its items, and canovaccio keeps them in step too when the project has a Task tracker preference, recording the statuses in a `Tracker` line (see Task tracker).
 
@@ -562,7 +602,7 @@ Work on a branch in the current checkout. Creating branches and committing are a
 Workflows decide sequencing, gates and artifacts. Superpowers skills supply technique inside a phase. Where they overlap, the workflow wins:
 
 - `superpowers:brainstorming` — use its exploration and questioning. Its approval steps are replaced by the workflow gates, and its design document is the workflow's `spec.md`, not a file under `docs/superpowers/`. Its visual companion is not used for UI mockups or layouts: when a UI question needs to be seen, it is settled with a prototype in the project's prototype system.
-- `superpowers:writing-plans` — use it to write `plan.md` in the work directory. The execution method is already chosen: subagent-driven. Do not ask the user to choose it.
+- `superpowers:writing-plans` — use it to write `plan.md` in the work directory. The execution method is already chosen: subagent-driven. Do not ask the user to choose it. Each task's heading is `### Task <n>: <title>`, whatever its template shows, and the tasks go into the state as The plan's tasks says.
 - `superpowers:subagent-driven-development` and `superpowers:executing-plans` — their continuous execution holds, as Run to completion above requires. Their own reasons to stop are reached only through an unplanned gate or an operation needing explicit permission; a plan defect the approved artifacts settle is ruled on, recorded in `decisions.md`, and the work goes on.
 - `superpowers:subagent-driven-development` — use its loop with the named agents and the Review loop above, one task per implementer dispatch and one review after each: implementer → `@implementer`, task reviewer → `@task-reviewer`, more capable implementer → `@escalator`, final whole-branch reviewer → the Closure review above. Keep its ledger in the Tasks and Notes sections of `state.md`.
 - `superpowers:dispatching-parallel-agents` — allowed where the workflow says so (research, documentation, the closing steps of Closing in parallel, the evidence lanes of the Closure review, a pipelined task review), with every agent in the foreground and all of them awaited in the same turn. No subagent of any workflow runs in the background, whatever a skill suggests (see Agent specialization in `AGENTS.md`).

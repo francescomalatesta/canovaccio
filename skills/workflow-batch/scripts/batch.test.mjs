@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const SCRIPT = path.join(here, "batch.mjs")
+const STATE_SCRIPT = path.resolve(here, "../../workflow-rules/scripts/state.mjs")
 const REPO = path.resolve(here, "../../..")
 const TMP = path.join(REPO, ".canovaccio", "tmp", "batch-tests")
 fs.rmSync(TMP, { recursive: true, force: true })
@@ -102,7 +103,13 @@ if (action.artifact) {
 if (action.record) fs.appendFileSync(stateFile, action.record.replace("{HEAD}", sh("rev-parse", "--short=12", "HEAD")) + "\\n")
 if (action.touch) fs.writeFileSync(action.touch, "")
 if (action.dirty) fs.appendFileSync(action.dirty, "uncommitted\\n")
-if (stateFile) {
+// With a state.json, the state is changed as agents change it: with state.mjs.
+if (stateFile && fs.existsSync(path.join(m[1], "state.json"))) {
+  const set = []
+  if (action.status) set.push("status", action.status)
+  if (action.closure) set.push("closure", action.closure)
+  if (set.length) run(() => cp.execFileSync("node", [process.env.STATE_SCRIPT, "set", m[1], ...set], { stdio: "ignore" }))
+} else if (stateFile) {
   let text = fs.readFileSync(stateFile, "utf8")
   if (action.status) text = text.replace(/^- Status: .*$/m, "- Status: " + action.status)
   if (action.closure)
@@ -151,7 +158,7 @@ console.error("fake gh: unsupported " + a.join(" ")); process.exit(1)
 `
 
 let counter = 0
-function project({ stories = ["first", "second"], batch = {}, remote = false } = {}) {
+function project({ stories = ["first", "second"], batch = {}, remote = false, json = false } = {}) {
   const dir = path.join(TMP, `p${++counter}`)
   const root = path.join(dir, "project")
   fs.mkdirSync(root, { recursive: true })
@@ -170,10 +177,14 @@ function project({ stories = ["first", "second"], batch = {}, remote = false } =
     const workDir = `docs/work/2026-11-17-${id}`
     fs.mkdirSync(path.join(root, workDir), { recursive: true })
     for (const f of ["spec.md", "plan.md"]) fs.writeFileSync(path.join(root, workDir, f), `# ${id}\n`)
-    fs.writeFileSync(
-      path.join(root, workDir, "state.md"),
-      `# State\n\n- Workflow: feature\n- Status: queued\n- Delivery: unattended\n\n## Verification\n`,
-    )
+    if (json) {
+      execFileSync("node", [STATE_SCRIPT, "init", path.join(root, workDir), "--workflow", "feature", "--status", "queued", "--delivery", "unattended"])
+      fs.appendFileSync(path.join(root, workDir, "state.md"), "\n## Verification\n")
+    } else
+      fs.writeFileSync(
+        path.join(root, workDir, "state.md"),
+        `# State\n\n- Workflow: feature\n- Status: queued\n- Delivery: unattended\n\n## Verification\n`,
+      )
     return { id, title: `Story ${id}`, workDir, ...(batch.branches === "stacked" ? { branch: `batch/demo/${i + 1}-${id}` } : {}) }
   })
   const config = {
@@ -210,6 +221,7 @@ function project({ stories = ["first", "second"], batch = {}, remote = false } =
       FAKE_SCENARIO: scenarioFile,
       FAKE_GH_STATE: ghState,
       BATCH_SCRIPT: SCRIPT,
+      STATE_SCRIPT,
     },
     run: (cmd = "run", ...extra) =>
       spawnSync("node", [SCRIPT, cmd, batchDir, ...extra], {
@@ -224,6 +236,7 @@ function project({ stories = ["first", "second"], batch = {}, remote = false } =
           FAKE_SCENARIO: scenarioFile,
           FAKE_GH_STATE: ghState,
           BATCH_SCRIPT: SCRIPT,
+          STATE_SCRIPT,
         },
       }),
   }
@@ -263,6 +276,31 @@ test("a blocked story stops the batch before the next story", () => {
   assert.equal(b.stories[0].status, "blocked")
   assert.equal(b.stories[1].status, undefined)
   assert.deepEqual(p.calls().map((c) => c.key), ["first", "wrap-up"])
+})
+
+test("stories whose state is in state.json run as well, changed with state.mjs", () => {
+  const p = project({ json: true })
+  assert.equal(p.run("check").status, 0)
+  p.scenario({ first: [done("first.txt")], second: [done("second.txt")] })
+  const r = p.run()
+  assert.equal(r.status, 0, r.stderr + r.stdout)
+  assert.deepEqual(p.batch().stories.map((s) => s.status), ["green", "green"])
+  assert.match(p.state("first"), /- Status: ready\n- Delivery: unattended\n- Closure: PASS\n/)
+})
+
+test("a story whose status cannot be read stops the batch and says why", () => {
+  const p = project()
+  p.scenario({ first: [{ status: "finished <!-- planned -->" }] })
+  const r = p.run()
+  assert.equal(r.status, 1)
+  assert.match(p.batch().stopReason, /story first: its state cannot be read: status cannot be "finished"/)
+})
+
+test("a status with a trailing comment written by hand is still read", () => {
+  const p = project()
+  p.scenario({ first: [{ ...done("first.txt"), status: "ready      <!-- active | ready -->" }], second: [done("second.txt")] })
+  const r = p.run()
+  assert.equal(r.status, 0, r.stderr + r.stdout)
 })
 
 test("a stopped batch resumes from the story where it stopped", () => {

@@ -72,6 +72,7 @@ Write `plan.md` using `superpowers:writing-plans`:
 - tasks are vertical slices, each delivering observable behavior with its own tests, sized as Task size in `workflow-rules` says: as few as the reviewable boundaries allow;
 - each task names its acceptance criteria and verification (unit, integration, E2E where it completes an important journey);
 - dependencies between tasks are explicit;
+- each task's heading is `### Task <n>: <title>`, and the task is added to the state as `T<n>` with that title (`state.mjs task <work-dir> add T1 "<title>"`; see The plan's tasks in `workflow-rules`);
 - every requirement in `spec.md` is owned by at least one task;
 - when the feature adds or changes tests that persist data and the project has no test data isolation (see `AGENTS.md`), the first task sets it up; it is engineering support, listed at the gate, not a product change.
 
@@ -111,7 +112,7 @@ A session started by canovacc.io with `mode: plan-only` (see canovacc.io in `wor
 - **Delivery constraints.** `delivery-constraints:` is quoted in `brief.md` under Delivery constraints, as written. A constraint the story cannot meet is written in Notes for the batch gate, never resolved silently.
 - **Prototype.** A story whose spec has material UX changes needs a prototype, which plan-only does not build: once the spec shows it, set `Status: blocked` with "needs a prototype: run as a single feature" in Notes, and end the session.
 - **Settings.** The minor-findings policy is the request's or the default. Impeccable follows the project preference; without one, the story runs with Impeccable off, and Notes say so for the batch gate.
-- **No G1.** The Gates section lists `- [ ] G1 spec+plan — to be approved at the batch gate`, unchecked. Findings of `@spec-reviewer` not addressed are listed in Notes with the reason, for the batch gate. End with spec and plan written and reviewed, `Status: ready` and `Phase: implementation`, and end the session.
+- **No G1.** The Gates section lists G1 unchecked, `- [ ] G1 spec+plan — to be approved at the batch gate` (`state.mjs gate <work-dir> add "G1 spec+plan" --detail "to be approved at the batch gate"`), and the Tasks section lists the plan's tasks (see The plan's tasks in `workflow-rules`). Findings of `@spec-reviewer` not addressed are listed in Notes with the reason, for the batch gate. End with spec and plan written and reviewed, `Status: ready` and `Phase: implementation` (`state.mjs set <work-dir> status ready phase implementation`), and end the session.
 - **Nothing outside the work directory.** Create no branch, make no commit and change no project file outside `docs/work/<dir>/`; temporary files go in `.canovaccio/tmp/<dir>/` as usual and are deleted at the end. What the first workflow in a project sets up is left to the story's first unattended session.
 
 ## Switching

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/francescomalatesta/canovaccio/skills/workflow-rules/reference/state.schema.json",
+  "title": "canovaccio workflow state (state.json)",
+  "description": "A workflow's state, written only by scripts/state.mjs. Version 1. Tools and apps read this file, never the Markdown of state.md. A reader rejects a schema it does not know.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "workflow", "status", "gates", "tasks"],
+  "properties": {
+    "schema": { "const": 1 },
+    "workflow": {
+      "enum": ["greenfield", "site", "feature", "refactor", "fix", "spike", "docs-init", "design-init", "security-audit", "database-audit", "env-init", "batch"]
+    },
+    "status": {
+      "description": "ready and blocked end plan-only and unattended sessions; queued and running belong to batches.",
+      "enum": ["active", "waiting-gate", "ready", "blocked", "closed", "abandoned", "queued", "running"]
+    },
+    "phase": { "description": "The phase's name, as its heading in the workflow skill gives it, in kebab-case.", "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+    "branch": { "type": "string", "pattern": "^[^\\s~^:?*\\[\\\\]+$" },
+    "delivery": { "enum": ["unattended"] },
+    "batch": { "$ref": "#/$defs/line" },
+    "closure": { "enum": ["PASS", "FAIL"] },
+    "minor_findings": { "enum": ["fix", "defer"] },
+    "impeccable": { "enum": ["on", "off"] },
+    "advisory": { "enum": ["minor", "exclude"] },
+    "design_review": { "enum": ["on", "off"] },
+    "tracker": { "$ref": "#/$defs/line" },
+    "managed_by": { "enum": ["canovacc.io"] },
+    "mode": { "enum": ["interactive", "plan-only", "unattended"] },
+    "item": { "$ref": "#/$defs/line" },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "done"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$" },
+          "label": { "description": "Starts with the id: the header of the gate's question starts with it.", "$ref": "#/$defs/line" },
+          "done": { "type": "boolean" },
+          "outcome": { "description": "Only on a decided gate.", "enum": ["approved", "answered"] },
+          "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "detail": { "$ref": "#/$defs/line" }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "title", "done"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+          "title": { "$ref": "#/$defs/line" },
+          "done": { "type": "boolean" },
+          "note": { "description": "The task's review trail.", "$ref": "#/$defs/line" }
+        }
+      }
+    },
+    "extra": {
+      "description": "Header lines of a state.md imported from Markdown that are not fields of the state.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/line" }
+    }
+  },
+  "$defs": {
+    "line": { "type": "string", "minLength": 1, "pattern": "^[^\\n\\r]+$" }
+  }
+}

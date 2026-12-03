@@ -1,0 +1,28 @@
+{
+  "source": "markdown",
+  "schema": 1,
+  "workflow": "spike",
+  "status": "closed",
+  "phase": null,
+  "branch": null,
+  "delivery": null,
+  "batch": null,
+  "closure": null,
+  "minor_findings": null,
+  "impeccable": null,
+  "advisory": null,
+  "design_review": null,
+  "tracker": null,
+  "managed_by": null,
+  "mode": null,
+  "item": null,
+  "gates": [],
+  "tasks": [
+    {
+      "key": "T1",
+      "title": "answer the question",
+      "done": true
+    }
+  ],
+  "problem_fields": []
+}

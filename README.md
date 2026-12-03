@@ -201,7 +201,7 @@ To resume a stopped batch, tell the conductor: it shows you the blocked story's 
 
 ## canovacc.io
 
-canovacc.io drives opencode servers with canovaccio installed: it starts sessions, shows you their gates and questions, answers permission requests and reads `state.md`. canovaccio still decides how each piece of work is done; canovacc.io decides how pieces of work are orchestrated: queues, batches, pull requests, CI, the tracker.
+canovacc.io drives opencode servers with canovaccio installed: it starts sessions, shows you their gates and questions, answers permission requests and reads the state from `state.json`. canovaccio still decides how each piece of work is done; canovacc.io decides how pieces of work are orchestrated: queues, batches, pull requests, CI, the tracker.
 
 A session canovacc.io starts begins with a header that sets how it runs, followed by your request as quoted data:
 
@@ -281,11 +281,11 @@ Requires Node 22.5+, no dependencies; the database is opened read-only. Costs ar
 Each workflow works in `docs/work/<date>-<slug>/` inside the target project:
 
 - versioned with the work: `spec.md`, `decisions.md`, `findings.md`; in site work also `facts.md`, `strategy.md` and the content files;
-- local only (git-ignored): `brief.md`, `plan.md`, `invariants.md`, `repro.md`, `design-interview.md`, `site-interview.md`, `design-review.md`, `closure-plan.md`, `closure-evidence*.md`, `closure.md`, `state.md`, `task-checks.md` and `task-checks/`, `verification.log` and `verify-run.*`; in a batch, `batch.json`, `summary.md` and `logs/`; in a security audit, `surface.md`, `audit-plan.md`, `evidence/` and `security-findings.md`, which you may choose to commit at delivery; in a database audit, `data-surface.md`, `audit-plan.md`, `evidence/` and `database-findings.md`, likewise.
+- local only (git-ignored): `brief.md`, `plan.md`, `invariants.md`, `repro.md`, `design-interview.md`, `site-interview.md`, `design-review.md`, `closure-plan.md`, `closure-evidence*.md`, `closure.md`, `state.md`, `state.json`, `task-checks.md` and `task-checks/`, `verification.log` and `verify-run.*`; in a batch, `batch.json`, `summary.md` and `logs/`; in a security audit, `surface.md`, `audit-plan.md`, `evidence/` and `security-findings.md`, which you may choose to commit at delivery; in a database audit, `data-surface.md`, `audit-plan.md`, `evidence/` and `database-findings.md`, likewise.
 
 UI prototypes are not work artifacts: they live in the project's prototype system, described below.
 
-The conductor adds the ignore rules to the project's `.gitignore` on first use. `state.md` records phase, approved gates and completed tasks, so a workflow can resume after a context compaction or in a new session.
+The conductor adds the ignore rules to the project's `.gitignore` on first use. `state.md` records phase, approved gates and completed tasks, so a workflow can resume after a context compaction or in a new session. Its top part is never written by hand: `state.mjs` keeps the fields, gates and tasks in `state.json`, refusing any value outside the allowed ones, and regenerates that part of `state.md` from it, so tools and canovacc.io read a state that a model's wording cannot break (`contract/` says how a reader reads it).
 
 ## Code design
 
@@ -454,4 +454,4 @@ Things to verify once with opencode V2:
 5. A small `/fix` on a scratch project stops at the delivery gate with a `closure.md`, a `CHANGELOG.md` entry and, if the project has docs, a docs sync.
 6. `doc-writer` can edit `docs/`, `FEATURES.md`, `ARCHITECTURE.md` and `CHANGELOG.md` but not source files.
 7. `opencode run --agent conductor "…"` works from a terminal with no TTY: the batch runner starts its sessions that way; `opencode api get /api/info` answers, since the runner reads the sessions' costs through it. `node --test skills/workflow-batch/scripts/batch.test.mjs` checks the runner itself.
-8. `node --test skills/workflow-rules/scripts/verify.test.mjs skills/project-isolation/scripts/isolation.test.mjs` checks `verify.mjs` and the JSON output of `isolation.mjs`.
+8. `node --test skills/workflow-rules/scripts/verify.test.mjs skills/workflow-rules/scripts/state.test.mjs skills/project-isolation/scripts/isolation.test.mjs` checks `verify.mjs`, `state.mjs` with the state contract in `contract/`, and the JSON output of `isolation.mjs`.

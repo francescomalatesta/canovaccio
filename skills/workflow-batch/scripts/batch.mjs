@@ -35,6 +35,7 @@ import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { readState as readStoryState } from "../../workflow-rules/scripts/state.mjs"
 
 const args = process.argv.slice(2)
 const [command, dirArg] = args
@@ -221,7 +222,7 @@ function validate(ctx, batch) {
       if (!fs.existsSync(path.join(dir, f))) errors.push(`${where}: ${s.workDir}/${f} is missing`)
     const state = readState(root, s)
     if (fs.existsSync(path.join(dir, "state.md")) && state.delivery !== "unattended")
-      errors.push(`${where}: ${s.workDir}/state.md must say "Delivery: unattended"`)
+      errors.push(`${where}: the state of ${s.workDir} must have delivery unattended (state.mjs set <work-dir> delivery unattended)`)
   }
   return errors
 }
@@ -236,10 +237,17 @@ function parseRecord(line) {
   return { commit: m[1], commands, line: line.trimEnd() }
 }
 
+// The story's state as state.mjs reads it (state.json, or a state.md written
+// by hand before it), and the records of its Verification section, which only
+// `batch.mjs verify` writes. `problem` says why the state cannot be acted on.
 function readState(root, story) {
-  const file = path.join(root, story.workDir || "", "state.md")
+  const dir = path.join(root, story.workDir || "")
+  const file = path.join(dir, "state.md")
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""
-  const field = (name) => (text.match(new RegExp(`^- ${name}:[ \\t]*([^\\s<]+)`, "m")) || [])[1]
+  const jsonFile = path.join(dir, "state.json")
+  const json = fs.existsSync(jsonFile) ? fs.readFileSync(jsonFile, "utf8") : ""
+  const state = readStoryState(dir)
+  const problem = state.problems.find((p) => ["status", "file", "schema"].includes(p.field))
   // Records are the lines `batch.mjs verify` wrote; other lines of the section
   // (notes, hand-written runs) are kept for the messages but never decide green.
   const records = []
@@ -252,8 +260,16 @@ function readState(root, story) {
       const record = parseRecord(line)
       if (record) records.push(record)
     }
-  const hash = crypto.createHash("sha1").update(text).digest("hex")
-  return { status: field("Status"), closure: field("Closure"), delivery: field("Delivery"), records, lines, hash }
+  const hash = crypto.createHash("sha1").update(`${text}\u0000${json}`).digest("hex")
+  return {
+    status: state.status ?? undefined,
+    closure: state.closure ?? undefined,
+    delivery: state.delivery ?? undefined,
+    problem: problem && (state.source === "none" ? undefined : problem.reason),
+    records,
+    lines,
+    hash,
+  }
 }
 
 // --- verify -----------------------------------------------------------------
@@ -810,7 +826,8 @@ async function runStory(ctx, batch, i) {
     }
     if (state.status === "blocked" || state.status === "waiting-gate")
       return stop("blocked", `its state.md is ${state.status}: the reason is in its Notes`)
-    return stop("blocked", `unexpected Status ${state.status || "(missing)"} in its state.md`)
+    if (state.problem) return stop("blocked", `its state cannot be read: ${state.problem}`)
+    return stop("blocked", `unexpected Status ${state.status || "(missing)"} in its state`)
   }
   return "stopped by the user"
 }

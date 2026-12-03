@@ -1,0 +1,62 @@
+{
+  "source": "markdown",
+  "schema": 1,
+  "workflow": "feature",
+  "status": "ready",
+  "phase": "implementation",
+  "branch": "feature/csv-export",
+  "delivery": null,
+  "batch": null,
+  "closure": null,
+  "minor_findings": "defer",
+  "impeccable": "on",
+  "advisory": "exclude",
+  "design_review": "on",
+  "tracker": "#42 — In progress · parents: #40 In progress, #12 In progress",
+  "managed_by": "canovacc.io",
+  "mode": "plan-only",
+  "item": "FAT-42",
+  "gates": [
+    {
+      "id": "G1",
+      "label": "G1 spec+plan",
+      "done": true,
+      "outcome": "approved",
+      "date": "2026-09-27",
+      "detail": "spec.md, plan.md"
+    },
+    {
+      "id": "U1",
+      "label": "U1 escalation",
+      "done": true,
+      "outcome": "answered",
+      "date": "2026-09-29",
+      "detail": "T2 kept as specified, see decisions.md"
+    },
+    {
+      "id": "G2",
+      "label": "G2 delivery",
+      "done": false
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "title": "export endpoint",
+      "done": true,
+      "note": "implementer → review: needs fixes → implementer → review: approved"
+    },
+    {
+      "key": "T2",
+      "title": "download button — a1b2c3d..d4e5f6a — implementer → review: pending (pipelined)",
+      "done": false,
+      "note": "#43 In review"
+    },
+    {
+      "key": "T3",
+      "title": "export filters",
+      "done": false
+    }
+  ],
+  "problem_fields": []
+}

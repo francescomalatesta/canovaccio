@@ -28,7 +28,7 @@ There is no delivery gate: the batch ends at the Wrap-up, and the user reviews t
 
 ### 0. Setup
 
-Create the batch work directory `docs/work/<YYYY-MM-DD>-batch-<slug>/` with `brief.md` (the request, the stories as the user gave them, the classification and reason, and its Delivery constraints) and `state.md` (`Workflow: batch`). List the stories in order. When they come from a task tracker, each story has its item (see `project-tracker`), recorded in its `state.md` and in `batch.json`.
+Create the batch work directory `docs/work/<YYYY-MM-DD>-batch-<slug>/` with `brief.md` (the request, the stories as the user gave them, the classification and reason, and its Delivery constraints) and its state (`state.mjs init <batch-dir> --workflow batch`, see state.md in `workflow-rules`). List the stories in order. When they come from a task tracker, each story has its item (see `project-tracker`), recorded in its `state.md` and in `batch.json`.
 
 **Delivery constraints**, a section of `brief.md`: everything the user said about how the work is delivered (pull requests, branches, the epic or milestone the stories belong to, merging, what must not be split), at any point of the planning conversation and not only in the first request, and what the project `AGENTS.md` says about it, each quoted as written, or "none stated". How earlier work was delivered (one pull request per milestone in the history) is not a constraint and never decides the branches. They bind How the batch runs: a choice there that does not follow from them is wrong, and a constraint the batch cannot meet is said at G1, never resolved silently.
 
@@ -48,28 +48,16 @@ For each story, in order, create its work directory `docs/work/<YYYY-MM-DD>-<sto
 
 A story is planned against the code as it will be when the stories before it are done: its plan names what it builds on from earlier stories, by their specs. Every task the unattended session runs must be decidable from the approved artifacts: settle product decisions now, in the spec or in `decisions.md`, since nobody answers questions later.
 
-The `state.md` of a story:
+The state of a story, created with `state.mjs` (see state.md in `workflow-rules`):
 
-```markdown
-# State
-
-- Workflow: feature
-- Status: queued
-- Phase: implementation
-- Delivery: unattended
-- Batch: docs/work/2026-11-17-batch-kb-languages
-- Branch: batch/kb-languages
-- Minor findings: defer
-- Impeccable: off
-
-## Gates
-- [ ] G1 spec+plan — approved with the batch
-
-## Tasks
-- [ ] T1 …
-
-## Verification
+```bash
+node <workflow-rules-dir>/scripts/state.mjs init <story-dir> --workflow feature --status queued --phase implementation \
+  --delivery unattended --batch docs/work/2026-11-17-batch-kb-languages --branch batch/kb-languages --minor-findings defer --impeccable off
+node <workflow-rules-dir>/scripts/state.mjs gate <story-dir> add "G1 spec+plan" --detail "approved with the batch"
+node <workflow-rules-dir>/scripts/state.mjs task <story-dir> add T1 "<title of task 1 of plan.md>"   # one per task, in plan order
 ```
+
+`<workflow-rules-dir>` is the `workflow-rules` skill's directory (the skill tool lists its absolute path). Then add an empty `## Verification` section below the managed block of its `state.md`: `batch.mjs verify` appends its records there.
 
 ### 3. How the batch runs
 
@@ -90,7 +78,7 @@ Then run `batch.mjs check` and fix what it reports.
 
 Present **G1**: the output of `batch.mjs status`, with its `pull requests:` line next to the Delivery constraints of `brief.md`, quoted, so the user sees that the pull requests the batch will leave are the ones they asked for; then for each story its `spec.md` and `plan.md` with a two-line summary and what it builds on, the minor-findings policy, the Impeccable preference when a story changes the UI and the project has none yet (see Impeccable in `workflow-rules`), the tracker mapping when it is new. Say what happens after approval: the runner starts, nobody is asked anything until the end, how to follow it and how to stop it.
 
-The approval covers every spec and plan presented, and their unattended delivery. Record it in the batch's `state.md` and in each story's `state.md` (G1 checked with the date). A later change to a story's spec or plan needs a new approval.
+The approval covers every spec and plan presented, and their unattended delivery. Record it in the batch's state and in each story's (`state.mjs gate <dir> G1 approved`, which checks G1 with today's date). A later change to a story's spec or plan needs a new approval.
 
 ### 5. Launch
 

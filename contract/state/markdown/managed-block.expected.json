@@ -1,0 +1,30 @@
+{
+  "source": "markdown",
+  "schema": 1,
+  "workflow": "batch",
+  "status": "running",
+  "phase": null,
+  "branch": null,
+  "delivery": null,
+  "batch": null,
+  "closure": null,
+  "minor_findings": null,
+  "impeccable": null,
+  "advisory": null,
+  "design_review": null,
+  "tracker": null,
+  "managed_by": null,
+  "mode": null,
+  "item": null,
+  "gates": [
+    {
+      "id": "G1",
+      "label": "G1 batch",
+      "done": true,
+      "outcome": "approved",
+      "date": "2026-11-30"
+    }
+  ],
+  "tasks": [],
+  "problem_fields": []
+}
