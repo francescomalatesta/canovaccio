@@ -90,7 +90,7 @@ With `Design review: on`, run the Design review of `workflow-rules` after the la
 
 ### 6. Docs sync
 
-Dispatch `@doc-writer` for the docs sync described in `workflow-rules`, with the work directory, workflow type `greenfield` (there is no base branch: the whole repository is new, so the checker runs in full mode) and the discrepancies recorded in `state.md`. Every component in the spec architecture that now exists must have its doc, `FEATURES.md` lists the features of the first version, `ARCHITECTURE.md` describes the system as built, and the changelog lists the first version's capabilities. Review its report; commit the docs and changelog changes with the work.
+The docs sync, the clean-clone verification of phase 7, the closure plan and the design review when due run together, as Closing in parallel in `workflow-rules` describes. Dispatch `@doc-writer` for the docs sync described in `workflow-rules`, with the work directory, workflow type `greenfield` (there is no base branch: the whole repository is new, so the checker runs in full mode) and the discrepancies recorded in `state.md`. Every component in the spec architecture that now exists must have its doc, `FEATURES.md` lists the features of the first version, `ARCHITECTURE.md` describes the system as built, and the changelog lists the first version's capabilities. Review its report; commit the docs and changelog changes with the work.
 
 ### 7. Closure
 

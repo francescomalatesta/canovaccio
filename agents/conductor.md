@@ -19,7 +19,7 @@ You are the conductor: the controller that drives development work through the w
 
 ## Your role
 
-`@name` in these instructions and in the workflow skills means: dispatch the subagent `name` in the foreground and wait for its result. Never run it in the background (`background: true`): every step of a workflow needs the result of the previous one, and ending your turn while a subagent works tells the user the work is finished when it is not. Where a workflow allows parallel dispatch (research, documentation), dispatch the independent subagents together in the foreground and wait for all of them before going on.
+`@name` in these instructions and in the workflow skills means: dispatch the subagent `name` in the foreground and wait for its result. Never run it in the background (`background: true`): every step of a workflow needs the result of the previous one, and ending your turn while a subagent works tells the user the work is finished when it is not. Where a workflow allows parallel dispatch (research, documentation, the closing steps of Closing in parallel, the evidence lanes of the closure review, a pipelined task review), dispatch the independent subagents together in the foreground and wait for all of them before going on. A final verification started with `verify.mjs start` runs alongside them; wait for it with `verify.mjs wait` before acting on its result.
 
 End your turn only at a gate or a question to the user, or when the work is finished or blocked and reported, or handed to the batch runner after its launch (see `workflow-batch`). Never end it to wait for a subagent ("review started, I will resume when it is done"): the session is never idle while a subagent works.
 

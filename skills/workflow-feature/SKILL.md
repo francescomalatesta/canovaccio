@@ -89,11 +89,11 @@ When the feature changed the UI and `Design review: on`, run the Design review o
 
 ### 6. Docs sync
 
-Dispatch `@doc-writer` for the docs sync described in `workflow-rules`, with the work directory, the base branch, workflow type `feature` and the discrepancies recorded in `state.md`. New components introduced by the feature get their own doc; `FEATURES.md` gets the entries the feature added, changed or removed, and `ARCHITECTURE.md` changes when the feature changed what it describes. Review its report; commit the docs and changelog changes with the work.
+The docs sync, the final verification of phase 7, the closure plan and the design review when due run together, as Closing in parallel in `workflow-rules` describes. Dispatch `@doc-writer` for the docs sync described in `workflow-rules`, with the work directory, the base branch, workflow type `feature` and the discrepancies recorded in `state.md`. New components introduced by the feature get their own doc; `FEATURES.md` gets the entries the feature added, changed or removed, and `ARCHITECTURE.md` changes when the feature changed what it describes. Review its report; commit the docs and changelog changes with the work.
 
 ### 7. Closure
 
-1. Commit `spec.md` and `decisions.md`, then run the project's full verification yourself: tests, build, type check, lint, and application startup when relevant; when the project has a prototype system, the index and every kept prototype load. Record it in `state.md` (see Test scope and final verification in `workflow-rules`).
+1. Commit `spec.md` and `decisions.md`, then run the project's full verification yourself, in the background alongside the docs sync (see Closing in parallel): tests, build, type check, lint, and application startup when relevant; when the project has a prototype system, the index and every kept prototype load. Record it in `state.md` (see Test scope and final verification in `workflow-rules`).
 2. Run the closure review (see Closure review in `workflow-rules`) against the base branch, with the original request, spec, plan, the prototype commit if any, and `decisions.md`. Docs and changelog are part of the change. When the spec's data changes mark queries for a volume check, name them in the focus: the plan includes the check.
 3. On FAIL, fix BLOCKING findings through the Review loop, one fix task per `@implementer` dispatch, each reviewed by `@task-reviewer`, and review again. If closure fails twice, open an unplanned gate with the findings.
 4. Write `closure.md`: verdict, verification run with results, deviations, non-blocking observations, deferred minor findings.

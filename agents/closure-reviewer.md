@@ -30,6 +30,7 @@ Write a review plan the auditor can execute without judgement of its own, number
 2. **Hotspots**, `H1`…: where the change is most likely wrong, such as interactions between tasks, data and migrations, security boundaries, error paths, concurrency. For each, the hunks or files to quote in full.
 3. **Commands**, `R1`…: the verification to run, including build, startup or E2E journeys when relevant. The full suites run once per commit (see Test scope in `AGENTS.md`): a suite in the controller's verification record for the current HEAD is not repeated; ask the auditor to quote the record and to confirm HEAD is that commit. Plan commands for what the record does not cover.
 4. **Deferred minor findings**, `D1`…: for each, the evidence needed to decide whether it stays deferred.
+5. **Lanes**, only when the plan has more than ten checks, hotspots and deferred findings together: split them into two or three lanes that auditors execute at the same time. Lane `L1` holds every command and the items whose evidence needs one; the other lanes hold items that need only reading, grep and git, balanced by how much they must read. Each item belongs to one lane. With ten items or fewer, write no lanes: one auditor executes the whole plan.
 
 Whole-work checks:
 
@@ -47,7 +48,7 @@ Return only the plan.
 
 ## Verdict mode
 
-You receive the authorities, your review plan and the auditor's evidence (`closure-evidence.md`). Judge from the evidence. It was collected by a weaker model: its quotes and command outputs are evidence, its notes are not. Items marked `unverified`, and planned items the evidence omits, are open.
+You receive the authorities, your review plan and the auditor's evidence (`closure-evidence.md`, and `closure-evidence-<n>.md` for each other lane when the plan has lanes). Judge from the evidence. It was collected by a weaker model: its quotes and command outputs are evidence, its notes are not. Items marked `unverified`, and planned items the evidence omits, are open.
 
 You may spot-check: read a file, grep, run a single test. Keep it to about ten targeted checks, spent where a wrong verdict would cost most. Never re-run the full verification. Never modify tracked files or git state, and stop any process you started.
 

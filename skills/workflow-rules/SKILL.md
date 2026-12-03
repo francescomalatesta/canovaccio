@@ -381,12 +381,12 @@ Spike, docs-init, security-audit, database-audit and work that does not touch th
 
 **Design context.** `PRODUCT.md` and `DESIGN.md` are built by greenfield before its prototype, by `workflow-site` before its model page and by `workflow-design-init` on an existing project, through the interview of `design-context`. With Impeccable on, every role that writes or reviews UI follows them when they exist.
 
-**Design review.** In greenfield, site and feature work that changed the UI, with `Design review: on`, after the last implementation task and before the docs sync:
+**Design review.** In greenfield, site and feature work that changed the UI, with `Design review: on`, after the last implementation task, together with the docs sync and the final verification (see Closing in parallel):
 
 1. Start the app detached, or the prototype system when the app cannot run, and note it in `state.md`.
 2. Dispatch `@design-reviewer` in change mode with the URLs of the screens the work added or changed and what each is for, the work directory, the base branch, the approved prototype or model page commit if any and the advisory setting (see `design-review`). Stop what you started.
 3. Important findings become one fix task through the Review loop; Minor ones follow the minor-findings policy.
-4. Give a CHECKPOINT with the heuristics score and the findings. There is no second design review: the closure review verifies the fixes.
+4. Give the heuristics score and the findings in the CHECKPOINT of the closing steps. There is no second design review: the closure review verifies the fixes.
 
 **Delivery.** When an agent reports a finding that is a deliberate choice or a recurring false positive, record it in `state.md` Notes as a detector ignore candidate. `closure.md` lists the detector ignore proposals, or "none". They are presented at the delivery gate with the convention proposals and decided the same way: one by one, no answer means rejected, accepted ones applied before integration and committed separately.
 
@@ -406,7 +406,7 @@ When the project `AGENTS.md` has a Task tracker preference and the work has item
 Greenfield, site, feature, refactor and fix read the system docs at the start and bring them, `FEATURES.md`, `ARCHITECTURE.md` and `CHANGELOG.md` up to date at the end. Spikes do neither; a security or database audit reads them and writes neither; `workflow-docs-init` has its own flow. The rules are in the `project-docs` and `project-changelog` skills; Overviews by workflow in `project-docs` says what each workflow does with `FEATURES.md` and `ARCHITECTURE.md`.
 
 - **At the start**, in the discovery phase: follow the `project-docs` reading protocol, and pass the relevant doc paths to `@scout` as starting points. Record doc/code discrepancies in `state.md` Notes.
-- **At the end**, as a step of its own right before closure: **docs sync**. Dispatch `@doc-writer` with the work directory, the base branch, the workflow type and the recorded discrepancies; when the work built a prototype, also pass the prototyper's report so `docs/prototypes.md` is completed from it. Review its report and commit its changes with the work. When it reports `FEATURES.md` or `ARCHITECTURE.md` missing, mention `/docs-init` once at the delivery gate.
+- **At the end**, as a step of its own right before closure, run together with the final verification (see Closing in parallel): **docs sync**. Dispatch `@doc-writer` with the work directory, the base branch, the workflow type and the recorded discrepancies; when the work built a prototype, also pass the prototyper's report so `docs/prototypes.md` is completed from it. Review its report and commit its changes with the work. When it reports `FEATURES.md` or `ARCHITECTURE.md` missing, mention `/docs-init` once at the delivery gate.
 - **At closure**, the closure review also checks that the docs, `FEATURES.md` and `ARCHITECTURE.md` match the delivered code and that the changelog entry fits the work.
 
 Docs sync adds no gate: its result is part of the diff presented at delivery. It never touches `docs/conventions.md`.
@@ -440,13 +440,30 @@ The environment is the set of services the project runs on (database, cache, que
 2. Leave running what was already running at the start, everything another active workflow of the project records under its own Environment, and the environments of other checkouts.
 3. Check that nothing started by the work is left (`docker compose ps`, `docker ps`), and say in the final report what was stopped and what was left running.
 
+## Closing in parallel
+
+After the last task of the plan is approved, the steps that close the work do not depend on each other, and run together instead of one after the other. This holds in greenfield, site, feature, refactor and fix; env-init and docs-init keep their own order.
+
+1. **Commit** the work and the artifacts the verification needs (`spec.md`, `decisions.md`, the site's content files).
+2. **Start, then dispatch, in the same turn:**
+   - the final verification in the background: `verify.mjs start <work-dir> "<command>"…`, with the workflow's full verification (`--batch` and the runner's commands in a story of a batch; in greenfield, the clean-clone steps as commands that `cd` into the clone);
+   - together, in the foreground: `@doc-writer` for the docs sync; `@closure-reviewer` in plan mode, where the workflow runs a closure review with the three phases (see Closure review), told that the verification is running and that its record will be in the Verification section of `state.md`; `@design-reviewer` when the Design review is due.
+   - When the design review is due and a verification command starts the app on the port the design review uses (a startup check; E2E tests start their own instance on their own port), start the verification after the design review returns instead.
+3. **Wait** with `verify.mjs wait <work-dir>` once the agents have returned. Commit the docs sync only after `wait` returned: a commit while the verification runs makes it refuse to record. A commit that changes only docs keeps the record valid. Save the closure plan as `closure-plan.md`.
+4. **Then:**
+   - a failed verification is handled as Test scope and final verification says (a flaky test, or fix tasks through the Review loop), and run again once the fixes are done;
+   - when the design review produced a fix task, run it through the Review loop, run the final verification again (the record of step 2 no longer holds) and dispatch `@doc-writer` again, scoped to the fix commits, only when they changed what the docs describe;
+   - continue the closure review with its evidence phase: the plan is not rewritten.
+
+Report the step as one CHECKPOINT: the verification record, the docs changed and, when it ran, the design review's score and findings.
+
 ## Closure review
 
 Where a workflow runs the closure review, it names the authorities to pass and any focus. The review is split so that the strongest model plans and judges while a cheaper one does the volume: running the verification and collecting evidence. Each phase leaves its result on disk, so any phase can be repeated alone.
 
-1. **Plan.** Dispatch `@closure-reviewer` in plan mode with the authorities, the focus, your verification results, the deferred minor findings from `state.md` and an outline of the change: `git diff --stat <base>...HEAD` and the commit list, or the file tree when there is no base. Not the full diff. Save its plan as `closure-plan.md` in the work directory.
-2. **Evidence.** Dispatch `@closure-auditor` with the work directory and the base branch. It executes the plan and writes `closure-evidence.md`.
-3. **Verdict.** Dispatch `@closure-reviewer` in verdict mode with the authorities, `closure-plan.md` and `closure-evidence.md`, or continue its planning session with the evidence when the environment lets you resume a subagent. On NEEDS-EVIDENCE, send its requests to `@closure-auditor`, then ask for the verdict again; at most once per review round.
+1. **Plan.** Dispatch `@closure-reviewer` in plan mode with the authorities, the focus, your verification results (or, while it runs, that its record will be in `state.md`: see Closing in parallel), the deferred minor findings from `state.md` and an outline of the change: `git diff --stat <base>...HEAD` and the commit list, or the file tree when there is no base. Not the full diff. Save its plan as `closure-plan.md` in the work directory.
+2. **Evidence.** Dispatch `@closure-auditor` with the work directory and the base branch. It executes the plan and writes `closure-evidence.md`. When the plan splits its items into lanes, dispatch one `@closure-auditor` per lane, together, in the foreground, each with its lane: lane 1 runs the plan's commands and writes `closure-evidence.md`, lane `<n>` only reads and quotes, and writes `closure-evidence-<n>.md`.
+3. **Verdict.** Dispatch `@closure-reviewer` in verdict mode with the authorities, `closure-plan.md` and every `closure-evidence*.md`, or continue its planning session with the evidence when the environment lets you resume a subagent. On NEEDS-EVIDENCE, send its requests to one `@closure-auditor`, which appends them to `closure-evidence.md`, then ask for the verdict again; at most once per review round.
 
 The full suites run once per commit (see Test scope and final verification). Give `@closure-reviewer` your Verification record from `state.md`: while HEAD is the recorded commit, its plan does not repeat those suites, and `@closure-auditor` quotes the record for them; the plan's commands cover what the record does not, such as a focused test, startup, an E2E journey or the design check.
 
@@ -514,7 +531,7 @@ Workflows decide sequencing, gates and artifacts. Superpowers skills supply tech
 - `superpowers:writing-plans` — use it to write `plan.md` in the work directory. The execution method is already chosen: subagent-driven. Do not ask the user to choose it.
 - `superpowers:subagent-driven-development` and `superpowers:executing-plans` — their continuous execution holds, as Run to completion above requires. Their own reasons to stop are reached only through an unplanned gate or an operation needing explicit permission; a plan defect the approved artifacts settle is ruled on, recorded in `decisions.md`, and the work goes on.
 - `superpowers:subagent-driven-development` — use its loop with the named agents and the Review loop above, one task per implementer dispatch and one review after each: implementer → `@implementer`, task reviewer → `@task-reviewer`, more capable implementer → `@escalator`, final whole-branch reviewer → the Closure review above. Keep its ledger in the Tasks and Notes sections of `state.md`.
-- `superpowers:dispatching-parallel-agents` — allowed where the workflow says so (research, documentation), with every agent in the foreground and all of them awaited in the same turn. No subagent of any workflow runs in the background, whatever a skill suggests (see Agent specialization in `AGENTS.md`).
+- `superpowers:dispatching-parallel-agents` — allowed where the workflow says so (research, documentation, the closing steps of Closing in parallel, the evidence lanes of the Closure review, a pipelined task review), with every agent in the foreground and all of them awaited in the same turn. No subagent of any workflow runs in the background, whatever a skill suggests (see Agent specialization in `AGENTS.md`).
 - `superpowers:finishing-a-development-branch` — its integration choice (merge, PR, keep, discard) is part of the workflow's delivery gate. A pull request's title and description are in English (see Language in `AGENTS.md`).
 - `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `superpowers:verification-before-completion`, `superpowers:receiving-code-review` — use them as techniques whenever they apply.
 
