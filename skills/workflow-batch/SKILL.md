@@ -34,7 +34,7 @@ Create the batch work directory `docs/work/<YYYY-MM-DD>-batch-<slug>/` with `bri
 
 ### 1. Discovery
 
-Follow the `project-docs` reading protocol for every area the stories touch, then dispatch `@scout` once for all of them: modules, conventions, test setup and commands (and whether tests that persist data are isolated from the development database), similar features to mirror. Also establish:
+Follow the `project-docs` reading protocol for every area the stories touch, then dispatch `@scout` once for all of them: modules, conventions, test setup and commands (and whether tests that persist data are isolated from the development database, and, when `docs/environment.md` has no Scoped runs, the commands that run only the affected tests and the quality checks on given files), similar features to mirror. Also establish:
 
 - the remote and whether pull requests can be opened (`git remote -v`, `gh auth status`);
 - whether the project has CI (`.github/workflows/`, other CI configuration);

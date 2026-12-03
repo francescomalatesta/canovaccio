@@ -307,7 +307,7 @@ test("the recorded verification must be on HEAD or before commits of workflow ar
   const p = project({ stories: ["first"], batch: { attempts: 0 } })
   p.scenario({ first: [{ ...done("a.txt"), staleVerify: true }] })
   assert.equal(p.run().status, 1)
-  assert.match(p.batch().stories[0].note, /the recorded final verification is on \w+, and the commits after it up to HEAD \w+ change more than workflow artifacts \(a\.txt\)/)
+  assert.match(p.batch().stories[0].note, /the recorded final verification is on \w+, and the commits after it up to HEAD \w+ change more than workflow artifacts and docs \(a\.txt\)/)
 })
 
 test("a failing command in the recorded verification is not green", () => {
@@ -500,6 +500,14 @@ test("verify refuses a working tree with uncommitted changes and commands with b
   fs.rmSync(path.join(p.root, "new.txt"))
   assert.equal(verifyIn(p, "first", "echo `date`").status, 2)
   assert.doesNotMatch(p.state("first"), /recorded by batch\.mjs verify/)
+})
+
+test("verify accepts docs written while it runs, the docs sync working in parallel", () => {
+  const p = project({ stories: ["first"] })
+  fs.writeFileSync(path.join(p.root, "CHANGELOG.md"), "# Changelog\n")
+  const ok = verifyIn(p, "first", "echo more >> CHANGELOG.md")
+  assert.equal(ok.status, 0, ok.stderr + ok.stdout)
+  assert.match(p.state("first"), /`echo more >> CHANGELOG\.md` exit 0 \(recorded by batch\.mjs verify\)/)
 })
 
 test("a record written by hand is not green, and the message quotes the line", () => {

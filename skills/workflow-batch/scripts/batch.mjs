@@ -51,9 +51,11 @@ const SCRIPT = fileURLToPath(import.meta.url)
 //   - <40-hex commit> — `make test` exit 0; `make lint` exit 0 (recorded by batch.mjs verify)
 const RECORD_TAG = "(recorded by batch.mjs verify)"
 const RECORD = /^- ([0-9a-f]{40}) — (.+) \(recorded by batch\.mjs verify\)$/
-// Commits after the recorded one may change only workflow artifacts: they need
-// no new run of the suites (see Test scope and final verification in workflow-rules).
+// Commits after the recorded one may change only workflow artifacts and docs:
+// they need no new run of the suites (see Test scope and final verification in
+// workflow-rules). Docs are the files the docs sync writes, as in verify.mjs.
 const ARTIFACTS = /^docs\/work\//
+const DOCS = /^(docs\/(?!work\/)(.+\.md|\.docsignore)|CHANGELOG\.md|FEATURES\.md|ARCHITECTURE\.md|PRODUCT\.md|DESIGN\.md|AGENTS\.md)$/
 // The marked part of a pull request body that the runner owns; the rest is kept.
 const PR_START = (batchName) => `<!-- canovaccio batch ${batchName} -->`
 const PR_END = "<!-- /canovaccio batch -->"
@@ -260,15 +262,18 @@ function readState(root, story) {
 // and untracked files that are not ignored. Untracked workflow artifacts never
 // count: the specs of the stories still queued stay uncommitted until their own
 // closure. With `artifacts: false`, changes to workflow artifacts do not count
-// at all.
-function uncommitted(root, { artifacts = true } = {}) {
+// at all, and with `docs: true` neither do changes to docs (the docs sync may
+// write them while the verification runs).
+function uncommitted(root, { artifacts = true, docs = false } = {}) {
   const r = sh("git", ["status", "--porcelain", "--untracked-files=all"], root)
   if (!r.ok) throw new Error(`git status failed: ${r.err}`)
   return r.out
     .split("\n")
     .filter(Boolean)
     .filter((l) => {
-      const artifact = ARTIFACTS.test(l.slice(3).replace(/^"/, ""))
+      const file = l.slice(3).replace(/^"/, "")
+      if (docs && DOCS.test(file)) return false
+      const artifact = ARTIFACTS.test(file)
       return !(artifact && (!artifacts || l.startsWith("??")))
     })
 }
@@ -302,7 +307,7 @@ function verify(storyDir, commands) {
   const root = top.out.trim()
   for (const c of commands)
     if (!c.trim() || /[`\n]/.test(c)) fail(`a command must be one line without backticks: ${JSON.stringify(c)}`, 2)
-  const dirty = uncommitted(root, { artifacts: false })
+  const dirty = uncommitted(root, { artifacts: false, docs: true })
   if (dirty.length)
     fail(`commit the work first: the final verification is recorded on a commit, and these changes are not in HEAD:\n${dirty.join("\n")}`)
   const head = git(root, "rev-parse", "HEAD")
@@ -319,7 +324,7 @@ function verify(storyDir, commands) {
     results.push({ run, exit })
     console.log(`\`${run}\` exit ${exit}`)
   }
-  if (git(root, "rev-parse", "HEAD") !== head || uncommitted(root, { artifacts: false }).length)
+  if (git(root, "rev-parse", "HEAD") !== head || uncommitted(root, { artifacts: false, docs: true }).length)
     fail(`the verification changed the working tree or HEAD, so it was not recorded: commit or revert what it changed and run it again`)
   const record = `- ${head} — ${results.map((r) => `\`${r.run}\` exit ${r.exit}`).join("; ")} ${RECORD_TAG}`
   appendToVerification(stateFile, record)
@@ -654,9 +659,9 @@ function checkRecord(root, state, head) {
   if (!sh("git", ["merge-base", "--is-ancestor", record.commit, head], root).ok)
     return `the recorded final verification is on ${record.commit.slice(0, 12)}, which is not in the history of HEAD ${head.slice(0, 12)}: run it again on HEAD`
   const changed = git(root, "diff", "--name-only", record.commit, head).split("\n").filter(Boolean)
-  const code = changed.filter((f) => !ARTIFACTS.test(f))
+  const code = changed.filter((f) => !ARTIFACTS.test(f) && !DOCS.test(f))
   if (code.length)
-    return `the recorded final verification is on ${record.commit.slice(0, 12)}, and the commits after it up to HEAD ${head.slice(0, 12)} change more than workflow artifacts (${code.slice(0, 5).join(", ")}${code.length > 5 ? ", …" : ""}): run it again on HEAD`
+    return `the recorded final verification is on ${record.commit.slice(0, 12)}, and the commits after it up to HEAD ${head.slice(0, 12)} change more than workflow artifacts and docs (${code.slice(0, 5).join(", ")}${code.length > 5 ? ", …" : ""}): run it again on HEAD`
   return undefined
 }
 

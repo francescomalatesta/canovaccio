@@ -32,7 +32,7 @@ Create the work directory with `brief.md` (request, classification and reason) a
 
 Follow the `project-docs` reading protocol: `docs/index.md` first, then the docs of the components the feature touches.
 
-Dispatch `@scout` for those parts of the codebase, with the relevant doc paths as starting points: relevant modules, existing conventions, test setup and commands (including whether tests that persist data are isolated from the development database), similar features to mirror, and, when the feature may change the UI, the prototype system if `docs/prototypes.md` does not describe one (an existing Storybook or similar tool). Skip only when you already know the area well from this session.
+Dispatch `@scout` for those parts of the codebase, with the relevant doc paths as starting points: relevant modules, existing conventions, test setup and commands (including whether tests that persist data are isolated from the development database, and, when `docs/environment.md` has no Scoped runs, the commands that run only the affected tests and the quality checks on given files), similar features to mirror, and, when the feature may change the UI, the prototype system if `docs/prototypes.md` does not describe one (an existing Storybook or similar tool). Skip only when you already know the area well from this session.
 
 Bring the environment up (see Environment in `workflow-rules`).
 

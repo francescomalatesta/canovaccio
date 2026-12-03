@@ -190,7 +190,7 @@ For journeys that cross components: the steps, the component handling each step,
 
 ### `docs/environment.md`
 
-Created when the project needs services to run or to be tested (a database, a cache, a queue, a mail catcher, or the app itself running in containers), usually defined in a compose file, and when the project is isolated (see `project-isolation`). It is the recipe workflows follow to bring the environment up at their start and down at their end (see Environment in `workflow-rules`): with it, nobody has to work out again how the project runs.
+Created when the project needs services to run or to be tested (a database, a cache, a queue, a mail catcher, or the app itself running in containers), usually defined in a compose file, when the project is isolated (see `project-isolation`), and when the project has tests, to hold its Scoped runs; a project with tests and no services has only that section and Services saying "none". It is the recipe workflows follow to bring the environment up at their start and down at their end (see Environment in `workflow-rules`): with it, nobody has to work out again how the project runs.
 
 ```markdown
 ---
@@ -211,6 +211,12 @@ covers:
                   keeping the data volumes; how to drop the data too, when that is wanted
 ## Data         — the volumes, what they hold, which are development data and which are
                   throwaway; where test data goes (see Test data isolation in AGENTS.md)
+## Scoped runs  — the commands that run only what a change affects (see Test scope in
+                  AGENTS.md): the stack's selection of affected tests (`mix test --stale`,
+                  `vitest related <files>`), one test by file and line with its seed, the
+                  failed tests again, each quality check on given files (`mix credo diff`,
+                  `eslint <files>`), the checks that have no scoped form, and the aggregate
+                  targets (`make quality`) that run only in the final verification
 ## E2E          — when the project has E2E tests: the command, and whether the runner runs
                   on the machine or in Docker, with the Docker command and its image pinned
                   to the runner's version (see E2E runner in AGENTS.md)

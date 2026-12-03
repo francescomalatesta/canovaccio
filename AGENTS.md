@@ -192,13 +192,25 @@ Tests should be deterministic and should not depend on arbitrary sleeps when obs
 
 ### Test scope
 
-Full test suites are expensive, and some machines running the work have few resources. Run them once, not after every change.
+Full test suites and whole-project quality gates are expensive, and some machines running the work have few resources. Run them once, not after every change. Quality checks are everything the project runs besides tests to accept a change: compile with warnings as errors, format check, linters, static analysis, type check, docs or boundary checks, often grouped in one target (`make quality`, `npm run check`).
 
 - **During the work** (a task, a fix round, a task review, an escalation), run only the tests affected by the current task's changes: the tests of the changed code, those of the code that depends on it, and the tests the task adds or changes; E2E only for the journeys the task touches. Changing shared code widens the selection to its dependents, not to the full suite. When the affected set cannot be determined (test setup, global configuration, a dependency upgrade), run what can be identified, say so in the report and leave the rest to the final run.
-- **At the end of the assigned work**, run the full suites (unit, integration, E2E and any other): in a workflow, at its final verification; outside a workflow, before reporting the work done.
-- **One full run per commit.** A full run holds for the commit it ran on: record the commit with its result, and do not repeat it on that commit, whoever ran it. Run it again only after the code changed, and only once those changes are complete (after the closure fixes, after a merge that brought new commits).
+- **Quality checks during the work** run on the changed files, in the form each tool offers for it (`mix format` and `mix credo` on the given files or `mix credo diff`, ESLint or Prettier on the given files, an incremental compile or type check). A check with no scoped form runs on its own when the task's changes concern it, never through the aggregate target. The aggregate target runs once, in the final run.
+- **Select, do not guess.** Use the stack's own selection of affected tests when it has one (`mix test --stale`, `vitest related <files>`, `jest --findRelatedTests <files>`, test file paths for `pytest` or `go test`), and `--failed` or its equivalent to run again only what failed. The commands the project uses for this are in the Scoped runs section of `docs/environment.md` when it has one. A test command with no selection (`mix test`, `npm test`) is the full suite.
+- **At the end of the assigned work**, run the full suites (unit, integration, E2E and any other) and the full quality checks: in a workflow, at its final verification; outside a workflow, before reporting the work done.
+- **One full run per commit.** A full run holds for the commit it ran on: record the commit with its result, and do not repeat it on that commit, whoever ran it. Run it again only after the code changed, and only once those changes are complete (after the closure fixes, after a merge that brought new commits). Commits that change only docs or the changelog do not change what the tests run.
+- **One task run per commit.** In a workflow, the checks of a task (its affected tests and scoped quality checks) are recorded on the task's commit (see Review loop in `workflow-rules`); a reviewer reads that record instead of running the same commands again on the same commit.
 
 A workflow may record a baseline of the suite before changing anything, when its verification compares against it; that is the only full run before the end.
+
+### Flaky tests
+
+A test that fails, then passes on the same code, is flaky. It is never handled by running the suite again until it passes.
+
+- A failure that looks unrelated to the change is run again **alone** (by file and line, or by name), with the seed of the failing run when the runner uses one (`mix test <file>:<line> --seed <n>`): at most twice.
+- When it fails again, it is a real failure: fix it, or report it.
+- When it passes, it is flaky. When the work introduced or changed it, fix the cause as part of the work. Otherwise record it (test, seed, error) and report it as follow-up work; it is not fixed silently and never skipped, and a full run it broke is repeated once at most.
+- Never loop the whole suite over seeds or attempts (`for seed in …; do mix test; done`). To expose a flaky test, repeat that test alone with the runner's option for it (`mix test <file> --repeat-until-failure <n>`, `--repeat-each` in Playwright).
 
 ### Test data isolation
 

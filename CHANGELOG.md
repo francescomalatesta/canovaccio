@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Sub-items of the tracked item are read in discovery and paired with the plan's tasks, approved with the plan, so they move with their own implementation and review
 
 ### Changed
+- Each task's affected tests and scoped quality checks run once on its commit, recorded by `verify.mjs task-run`; the task reviewer reads the record with `verify.mjs task-check` and runs only what it misses or has a reason to doubt, instead of running the same commands again
+- Quality checks (format, lint, static analysis, docs and boundary checks) follow the test scope: during the work they run on the changed files only, and the aggregate target (`make quality`) runs once, in the final verification
+- The commands that run only what a change affects (the stack's selection of affected tests, one test with its seed, quality checks on given files) are recorded in a Scoped runs section of `docs/environment.md` and given to every agent that runs tests
+- Flaky tests are run again alone with their seed, at most twice, recorded and reported as follow-up work, never by looping the whole suite until it passes
+- Commits that change only docs or the changelog keep the final verification valid in `verify.mjs` and `batch.mjs`, as the rules already said, and the verification accepts docs written while it runs
 - Feature specs and plans presented together at G1 are reviewed by one `@spec-reviewer` dispatch instead of two, in single features and in the planning of batch and plan-only stories
 - Plans draw a task boundary only where a reviewer could reject one task and approve its neighbor: setup, migrations, helpers and docs fold into the task that needs them, a typical feature has one to four tasks, and a plan with more says why; the spec reviewer flags fragmentation against that rule
 - The E2E decision recorded in `docs/environment.md` is reused at the start of the work without a probe run, and taken again only when an E2E run then fails for lack of what the runner needs

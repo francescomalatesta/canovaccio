@@ -25,12 +25,12 @@ When the failure involves the database (a test that is slow or times out, a dead
 
 The task's own rules still apply (for example, a refactoring step keeps behavior unchanged). Address only blocking findings. Do not weaken acceptance criteria, change approved behavior to satisfy tests, broaden scope or redesign unrelated code.
 
-Build on the existing commits; undo earlier attempts with new commits, never rewrite history. Commit your work, with commit messages in English (see Language in `AGENTS.md`); never push. Stop any process you started. Run focused tests, then all the tests affected by the task's changes; never the full suites, which run at the end of the work (see Test scope in `AGENTS.md`). Run E2E tests as the controller's `E2E` line says; a failure because their runner lacks something on the machine is never fixed by installing it (see E2E runner in `AGENTS.md`).
+Build on the existing commits; undo earlier attempts with new commits, never rewrite history. Commit your work, with commit messages in English (see Language in `AGENTS.md`); never push. Stop any process you started. Run focused tests while you work; once committed, record the task's checks with the `task-run` command the controller gives you: all the tests affected by the task's changes and the quality checks scoped to its changed files, in one call. Never the full suites or the project's aggregate quality target, which run at the end of the work (see Test scope in `AGENTS.md`). A test that fails unrelated to the task follows Flaky tests in `AGENTS.md`. Run E2E tests as the controller's `E2E` line says; a failure because their runner lacks something on the machine is never fixed by installing it (see E2E runner in `AGENTS.md`).
 
 Report:
 
 - root cause;
 - change made, or why no change was needed;
 - regression verification added;
-- commands run and their results;
+- the `task-run` record, and any other command run with its result;
 - resulting status and anything unresolved.

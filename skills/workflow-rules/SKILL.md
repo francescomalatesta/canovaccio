@@ -106,8 +106,9 @@ Each workflow instance works in `docs/work/<YYYY-MM-DD>-<slug>/` inside the targ
 | `batch.json` | in a batch, its stories, branches and green conditions, and the runner's progress (see `workflow-batch`) | no |
 | `summary.md` | in a batch, written by its Wrap-up: what each story delivered, what stopped and why | no |
 | `logs/` | in a batch, the runner's log, the session logs and the green logs | no |
-| `verification.log` | the output of the last `verify.mjs run`, or of `batch.mjs verify` in a story of a batch | no |
-| `closure.md` | written by the controller: final review verdict, verification evidence, deferred minor findings, convention proposals, detector ignore proposals | no |
+| `verification.log` | the output of the last `verify.mjs run`, or of `batch.mjs verify` in a story of a batch; `verify-run.*` hold the state of a run started in the background | no |
+| `task-checks.md`, `task-checks/` | the checks of each task recorded by `verify.mjs task-run`, and their output | no |
+| `closure.md` | written by the controller: final review verdict, verification evidence, deferred minor findings, flaky tests found, convention proposals, detector ignore proposals | no |
 | `state.md` | workflow state, see below | no |
 
 Artifacts are written in English, whatever the language of the request or of the gate answers; `brief.md` may quote the request verbatim (see Language in `AGENTS.md`). Only the artifacts the active workflow uses are created. `decisions.md` is created on the first decision worth recording; do not create it empty.
@@ -157,6 +158,7 @@ Work artifacts are the history of one piece of work. The rest of `docs/` holds t
 - Started: `docker compose up -d db redis` — ready: `docker compose exec db pg_isready`
 - Already running, left as is: none
 - E2E: local                <!-- local | docker: <command> | not runnable: <reason>; see E2E runner in AGENTS.md -->
+- Scoped runs: `mix test --stale`; one test `mix test <file>:<line> --seed <n>`; `mix format --check-formatted <files>`; `mix credo diff --from-git-merge-base main` <!-- see Scoped runs under Environment -->
 - Throwaway: none            <!-- containers and volumes outside the environment, removed at the end -->
 
 ## Gates
@@ -206,19 +208,26 @@ For every implementation task:
 
 **Task size.** Each task costs at least an `@implementer` and a `@task-reviewer` dispatch, more with fix rounds, and they run one after the other: the number of tasks is what the duration of the work is made of. When writing a plan, draw a task boundary only where a reviewer could meaningfully reject one task while approving its neighbor (Task Right-Sizing in `superpowers:writing-plans`). Fold setup, configuration, migrations, test helpers and docs into the task whose behavior needs them; a task that only prepares the next one is merged into it. A typical feature has one to four tasks; a plan with more says in `plan.md`, in one line, why its slices cannot be merged.
 
+**Task checks.** The affected tests and scoped quality checks of a task (see Test scope in `AGENTS.md`) run once on its commit, recorded by `verify.mjs task-run`, and its review reads that record instead of running them again:
+
+- give `@implementer` and `@escalator` the work directory, the task's id as in the Tasks section of `state.md` (`T2`), and `node <skill-dir>/scripts/verify.mjs task-run <work-dir> <task>`. While writing the task they run what test-first work needs; once the task is committed, they run its affected tests and scoped quality checks through `task-run`, in one call, and report the record. A fix round records again on its own commit;
+- give `@task-reviewer` the same, with `node <skill-dir>/scripts/verify.mjs task-check <work-dir> <task> --commit <last commit of the range>`. When the record holds, the reviewer does not run those commands again: it judges whether they cover what the change affects, and runs only what is missing, or a test it has a concrete reason to doubt, saying why. Without a valid record it runs the affected tests and checks itself, and says so.
+
 This replaces the fix-round limits of `superpowers:subagent-driven-development`, and overrides any grouping of tasks it or another skill suggests.
 
 Before dispatching the next task, check its predecessor's line in the Tasks section of `state.md`: each implementer and escalator round followed by its review, and the review's verdict last; with a tracker item, the item recorded at the status its review reached, or held.
 
 ## Test scope and final verification
 
-Inside the Review loop, `@implementer`, `@escalator` and `@task-reviewer` run only the tests affected by the task (see Test scope in `AGENTS.md`). Never ask them for the full suites, and do not run them yourself between tasks.
+Inside the Review loop, `@implementer`, `@escalator` and `@task-reviewer` run only the tests affected by the task and the quality checks scoped to its changed files (see Test scope in `AGENTS.md`), recorded as Task checks says. Never ask them for the full suites or the project's aggregate quality target, and do not run them yourself between tasks.
 
-The full suites run in the workflow's final verification, which you run yourself on the work's last commit. E2E tests run as the `E2E` line of Environment says: with `docker`, the E2E command runs inside the Docker block of `reference/e2e-docker.md`, given to `verify.mjs run` or `batch.mjs verify` as one argument; with `not runnable`, the record has no E2E run, and the delivery gate, or the Notes of an unattended story, says they were not run and why. Record it in the Verification section of `state.md`: the commit, then each command with its exit status and counts. That record is the full run for that commit:
+The full suites and the full quality checks run in the workflow's final verification, which you run yourself on the work's last commit. E2E tests run as the `E2E` line of Environment says: with `docker`, the E2E command runs inside the Docker block of `reference/e2e-docker.md`, given to `verify.mjs run` or `batch.mjs verify` as one argument; with `not runnable`, the record has no E2E run, and the delivery gate, or the Notes of an unattended story, says they were not run and why. Record it in the Verification section of `state.md`: the commit, then each command with its exit status and counts. That record is the full run for that commit:
 
 - the closure review reuses it and does not run those suites again while HEAD is that commit (see Closure review);
 - after commits that change code (closure fixes, a merge that brought new commits), run the final verification once more, when those changes are complete, and record it with its new commit;
-- commits that change only workflow artifacts, docs or the changelog do not need a new run for the tests; run what they do affect (a docs build, a link check).
+- commits that change only workflow artifacts, docs or the changelog do not need a new run for the tests; run what they do affect (a docs build, a link check). `verify.mjs` holds the same rule: the docs are the files the docs sync writes (Markdown under `docs/` outside `docs/work/`, `docs/.docsignore`, and `CHANGELOG.md`, `FEATURES.md`, `ARCHITECTURE.md`, `PRODUCT.md`, `DESIGN.md`, `AGENTS.md` at the root), which is what lets the docs sync run while the verification does (see Closing in parallel).
+
+**A failure that looks flaky.** When the full run fails on a test the work did not touch, follow Flaky tests in `AGENTS.md`: run that test alone, with its seed, at most twice. When it proves flaky, record it in Notes (test, seed, error), list it in `closure.md` under Flaky tests as follow-up work, and run the final verification once more; when the full run fails again, report it as it is. Never loop the suite until it passes.
 
 The record is one line per run: `- <commit> — \`<command>\` exit <status>, <counts>; \`<command>\` exit <status>, …`. Notes about a run (a flaky test, an earlier failing attempt) go in Notes, not in the Verification section. In unattended mode the record is written by `verify.mjs run`, and in a story of a batch by `batch.mjs verify`, never by hand (see Unattended mode). Other workflows may record it with `verify.mjs run` too.
 
@@ -226,11 +235,18 @@ The record is one line per run: `- <commit> — \`<command>\` exit <status>, <co
 
 ```sh
 node <skill-dir>/scripts/verify.mjs run <work-dir> "<command>" ["<command>"...]
+node <skill-dir>/scripts/verify.mjs start <work-dir> [--batch] "<command>" ["<command>"...]
+node <skill-dir>/scripts/verify.mjs wait <work-dir> [--timeout <seconds>]
 node <skill-dir>/scripts/verify.mjs check <work-dir> [--json]
+node <skill-dir>/scripts/verify.mjs task-run <work-dir> <task> "<command>" ["<command>"...]
+node <skill-dir>/scripts/verify.mjs task-check <work-dir> <task> [--commit <rev>] [--json]
 ```
 
-- `run` refuses a working tree with changes outside `docs/work/` that are not committed, runs each command from the project root, writes their output to `verification.log` in the work directory and appends the record to the Verification section of `state.md`: `- <40-hex commit> — \`<command>\` exit <status>; … (recorded by verify.mjs)`. It exits 1 when a command failed.
-- `check` says whether the last record written by `run` holds for HEAD: every command at exit 0, HEAD is the recorded commit or a descendant whose later commits change only files under `docs/work/`, and the working tree has no uncommitted changes outside `docs/work/`. Lines written or edited by hand never count. With `--json` it prints `{"valid": true, "head": "<commit>", "commit": "<commit>", "commands": [{"cmd": "make test", "exit": 0}]}`, with `"valid": false` and a `"reason"` when the record does not hold, and `{"error", "code"}` on an error. It exits 0 when the record holds, 1 otherwise.
+- `run` refuses a working tree with changes outside `docs/work/` and the docs that are not committed, runs each command from the project root, writes their output to `verification.log` in the work directory and appends the record to the Verification section of `state.md`: `- <40-hex commit> — \`<command>\` exit <status>; … (recorded by verify.mjs)`. Docs may be written while it runs. It exits 1 when a command failed.
+- `start` makes the same run in the background and returns at once, so that you can dispatch other work meanwhile; with `--batch` it runs `batch.mjs verify` instead, for a story of a batch. `wait` waits for it, prints its output and exits with its status; with `--timeout` it exits 3 when the run is still going by then (use it when your shell tool limits how long a command may take, and call `wait` again).
+- `check` says whether the last record written by `run` holds for HEAD: every command at exit 0, HEAD is the recorded commit or a descendant whose later commits change only `docs/work/` or the docs, and the working tree has no uncommitted changes outside `docs/work/`. Lines written or edited by hand never count. With `--json` it prints `{"valid": true, "head": "<commit>", "commit": "<commit>", "commands": [{"cmd": "make test", "exit": 0}]}`, with `"valid": false` and a `"reason"` when the record does not hold, and `{"error", "code"}` on an error. It exits 0 when the record holds, 1 otherwise.
+- `task-run` records the checks of one task (see Task checks) on its committed HEAD: it refuses uncommitted changes outside `docs/work/`, writes the output to `task-checks/<task>.log` and the record to `task-checks.md` in the work directory: `- T2 <40-hex commit> — \`<command>\` exit <status>; … (recorded by verify.mjs task-run)`. It exits 1 when a command failed.
+- `task-check` says whether the last record of that task holds for `--commit` (default HEAD): every command at exit 0, and the commit is the recorded one or a descendant whose later commits change only `docs/work/` or the docs. It does not look at the working tree, so a task can be checked while the next one is being written. `--json` prints the same shape as `check`, with `task` and `target`.
 
 ## Unattended mode
 
@@ -412,7 +428,9 @@ The environment is the set of services the project runs on (database, cache, que
 5. When the environment cannot start (Docker missing, a port taken, a secret missing), give a CHECKPOINT with the reason and go on with what does not need it; open an unplanned gate only when the work cannot go on without it.
 6. When the project has E2E tests, decide once how they run (see E2E runner in `AGENTS.md`). When the E2E section of `docs/environment.md` already says how (local, or the Docker command), take it as the `E2E` line without a probe run; decide again as below only if an E2E run of the work then fails because the runner lacks something on the machine, or the Docker command no longer works. Otherwise run one E2E test with the project's E2E command. A failure because the runner lacks something on the machine (a browser executable, a system library, the runner's binary) is not a failing test: run the same test in Docker as `reference/e2e-docker.md` in this skill's directory shows. Record under Environment in `state.md` one line: `E2E: local`, `E2E: docker` with the command, or `E2E: not runnable` with the reason; when it differs from `docs/environment.md`, or the doc has no E2E section, record it in Notes, so the docs sync writes it. A test that fails for any other reason is reported as it is.
 
-**During the work.** Give the ready check, the `E2E` line, and the slot's variables when the project is isolated, to every agent that runs the project or its tests: `@implementer`, `@task-reviewer`, `@escalator`, `@closure-auditor`, `@scout`, `@security-auditor`, `@database-auditor`, `@design-reviewer`. The URLs given at a gate or for a review use the slot's ports. They leave the environment running (see Development environment in `AGENTS.md`). A container started outside the environment, for an experiment or a check, is recorded under Throwaway and removed as soon as it is no longer needed. When the work adds or changes a service, restart what it affects and update Environment.
+**Scoped runs.** Whether or not the project has services, take from the Scoped runs section of `docs/environment.md` the commands that run only what a change affects (see Test scope in `AGENTS.md`). When the section is missing and the project has tests, find them in discovery (the scout's report on test setup and commands, or the test configuration): the stack's selection of affected tests, a single test with its seed, the failed tests again, and the quality checks on given files, with those that have no scoped form. Record them under Environment in `state.md` as a `Scoped runs` line and in Notes, so the docs sync writes the section.
+
+**During the work.** Give the ready check, the `E2E` line, the `Scoped runs`, and the slot's variables when the project is isolated, to every agent that runs the project or its tests: `@implementer`, `@task-reviewer`, `@escalator`, `@closure-auditor`, `@scout`, `@security-auditor`, `@database-auditor`, `@design-reviewer`. The URLs given at a gate or for a review use the slot's ports. They leave the environment running (see Development environment in `AGENTS.md`). A container started outside the environment, for an experiment or a check, is recorded under Throwaway and removed as soon as it is no longer needed. When the work adds or changes a service, restart what it affects and update Environment.
 
 **Resume.** When resuming a workflow, run the ready check and start again what `state.md` records as started by the workflow: the host may have restarted in the meantime.
 

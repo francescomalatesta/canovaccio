@@ -210,7 +210,7 @@ test("check: a commit of code after the record invalidates it", () => {
   p.commit("app.txt", "v2\n")
   const { status, out } = check(p)
   assert.equal(status, 1)
-  assert.match(out.reason, /change more than workflow artifacts \(app\.txt\)/)
+  assert.match(out.reason, /change more than workflow artifacts and docs \(app\.txt\)/)
 })
 
 test("check: a record on a commit outside the history of HEAD", () => {
@@ -245,4 +245,136 @@ test("check --json: errors are JSON too", () => {
   const out = JSON.parse(r.stdout)
   assert.equal(out.code, 1)
   assert.match(out.error, /no state\.md/)
+})
+
+// --- docs ------------------------------------------------------------------------
+
+test("run accepts uncommitted docs, and docs written while it runs, but not other files under docs/", () => {
+  const p = project()
+  fs.mkdirSync(path.join(p.root, "docs/components"), { recursive: true })
+  fs.writeFileSync(path.join(p.root, "docs/components/billing.md"), "# Billing\n")
+  fs.writeFileSync(path.join(p.root, "CHANGELOG.md"), "# Changelog\n")
+  const ok = verify(p, "run", WORK, "echo more >> FEATURES.md")
+  assert.equal(ok.status, 0, ok.stderr + ok.stdout)
+  assert.match(p.state(), /`echo more >> FEATURES\.md` exit 0 \(recorded by verify\.mjs\)/)
+  fs.writeFileSync(path.join(p.root, "docs/site.js"), "code\n")
+  const r = verify(p, "run", WORK, "true")
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /commit the work first[\s\S]*docs\/site\.js/)
+})
+
+test("check: commits that change only docs keep the record valid; uncommitted docs do not", () => {
+  const p = project()
+  verify(p, "run", WORK, "true")
+  const recorded = p.head()
+  p.commit("docs/components/billing.md", "# Billing\n")
+  p.commit("CHANGELOG.md", "# Changelog\n")
+  const { status, out } = check(p)
+  assert.equal(status, 0, out.reason)
+  assert.equal(out.commit, recorded)
+  fs.writeFileSync(path.join(p.root, "ARCHITECTURE.md"), "# Architecture\n")
+  const dirty = check(p)
+  assert.equal(dirty.status, 1)
+  assert.match(dirty.out.reason, /not in HEAD: ARCHITECTURE\.md/)
+})
+
+// --- start and wait --------------------------------------------------------------
+
+test("start runs the verification in the background and wait returns its status", () => {
+  const p = project()
+  const s = verify(p, "start", WORK, "true", "echo hello")
+  assert.equal(s.status, 0, s.stderr + s.stdout)
+  assert.match(s.stdout, /started in the background/)
+  const w = verify(p, "wait", WORK)
+  assert.equal(w.status, 0, w.stderr + w.stdout)
+  assert.match(w.stdout, /`echo hello` exit 0/)
+  assert.match(p.state(), new RegExp(`- ${p.head()} — \`true\` exit 0; \`echo hello\` exit 0 \\(recorded by verify\\.mjs\\)`))
+})
+
+test("wait exits 1 on a failing background run", () => {
+  const p = project()
+  verify(p, "start", WORK, "exit 4")
+  const w = verify(p, "wait", WORK)
+  assert.equal(w.status, 1)
+  assert.match(w.stdout, /`exit 4` exit 4/)
+})
+
+test("wait --timeout exits 3 while the run goes on, and start refuses a second run meanwhile", () => {
+  const p = project()
+  verify(p, "start", WORK, "sleep 2")
+  const early = verify(p, "wait", WORK, "--timeout", "0")
+  assert.equal(early.status, 3)
+  assert.match(early.stdout, /still running/)
+  const again = verify(p, "start", WORK, "true")
+  assert.equal(again.status, 1)
+  assert.match(again.stderr, /already running/)
+  assert.equal(verify(p, "wait", WORK).status, 0)
+})
+
+test("start refuses uncommitted code at once, and wait without start fails", () => {
+  const p = project()
+  fs.writeFileSync(path.join(p.root, "app.txt"), "edited\n")
+  const s = verify(p, "start", WORK, "true")
+  assert.equal(s.status, 1)
+  assert.match(s.stderr, /commit the work first/)
+  const w = verify(p, "wait", WORK)
+  assert.equal(w.status, 1)
+  assert.match(w.stderr, /no verification was started/)
+})
+
+test("start --batch records with batch.mjs verify", () => {
+  const p = project()
+  assert.equal(verify(p, "start", WORK, "--batch", "true").status, 0)
+  const w = verify(p, "wait", WORK)
+  assert.equal(w.status, 0, w.stdout)
+  assert.match(p.state(), /`true` exit 0 \(recorded by batch\.mjs verify\)/)
+})
+
+// --- task-run and task-check -----------------------------------------------------
+
+const taskCheck = (p, ...a) => {
+  const r = verify(p, "task-check", WORK, ...a, "--json")
+  return { status: r.status, out: JSON.parse(r.stdout) }
+}
+
+test("task-run records the checks of a task on HEAD, and task-check finds them", () => {
+  const p = project()
+  p.commit("app.txt", "v2\n")
+  const r = verify(p, "task-run", WORK, "T1", "true", "echo checked")
+  assert.equal(r.status, 0, r.stderr + r.stdout)
+  const records = fs.readFileSync(path.join(p.root, WORK, "task-checks.md"), "utf8")
+  assert.ok(records.includes(`- T1 ${p.head()} — \`true\` exit 0; \`echo checked\` exit 0 (recorded by verify.mjs task-run)\n`))
+  assert.match(fs.readFileSync(path.join(p.root, WORK, "task-checks/T1.log"), "utf8"), /\$ echo checked\nchecked\nexit 0/)
+  const { status, out } = taskCheck(p, "T1")
+  assert.equal(status, 0, out.reason)
+  assert.deepEqual(out.commands, [{ cmd: "true", exit: 0 }, { cmd: "echo checked", exit: 0 }])
+  assert.equal(taskCheck(p, "T2").status, 1)
+  assert.doesNotMatch(p.state(), /recorded by/)
+})
+
+test("task-run refuses uncommitted code, and task-check reports a failing command", () => {
+  const p = project()
+  fs.writeFileSync(path.join(p.root, "app.txt"), "edited\n")
+  assert.equal(verify(p, "task-run", WORK, "T1", "true").status, 1)
+  git(p.root, "checkout", "app.txt")
+  assert.equal(verify(p, "task-run", WORK, "T1", "exit 2").status, 1)
+  assert.match(taskCheck(p, "T1").out.reason, /failing command: `exit 2` exit 2/)
+  assert.equal(verify(p, "task-run", WORK, "bad id", "true").status, 2)
+})
+
+test("task-check: a later commit of code invalidates the record for HEAD, but --commit still checks the task's commit", () => {
+  const p = project()
+  p.commit("app.txt", "v2\n")
+  verify(p, "task-run", WORK, "T1", "true")
+  const taskCommit = p.head()
+  p.commit("docs/components/a.md", "# A\n")
+  assert.equal(taskCheck(p, "T1").status, 0)
+  p.commit("next.txt", "T2\n")
+  fs.writeFileSync(path.join(p.root, "wip.txt"), "the next task, being written\n")
+  const head = taskCheck(p, "T1")
+  assert.equal(head.status, 1)
+  assert.match(head.out.reason, /change more than workflow artifacts and docs \(next\.txt\)/)
+  const pinned = taskCheck(p, "T1", "--commit", taskCommit)
+  assert.equal(pinned.status, 0, pinned.out.reason)
+  assert.equal(pinned.out.target, taskCommit)
 })

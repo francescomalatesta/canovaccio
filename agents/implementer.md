@@ -20,8 +20,11 @@ Default, for a feature or fix slice:
 1. choose the cheapest reliable verification layer;
 2. implement the smallest coherent solution;
 3. add or update unit, integration or API tests; add focused E2E coverage when the task completes an important user journey;
-4. run only the tests affected by your changes, never the full suites: those run once, at the end of the work (see Test scope in `AGENTS.md`); report which tests you ran, and anything whose affected tests you could not determine;
-5. review your own diff.
+4. run only the tests affected by your changes and the quality checks scoped to the files you changed, never the full suites or the project's aggregate quality target (`make quality`, `npm run check`): those run once, at the end of the work (see Test scope in `AGENTS.md`). Use the scoped runs the controller gives you; report anything whose affected tests you could not determine;
+5. review your own diff;
+6. commit, then record the task's checks once, with the `task-run` command the controller gives you: its affected tests (E2E for the journeys it touches) and its scoped quality checks, in one call, on the commit. That record is what the reviewer reads instead of running them again. When a command fails, fix, commit and record again.
+
+While writing the task, run what test-first work needs (the new test failing, then passing), on the tests you are working on; the whole affected selection runs in the record. A test that fails unrelated to your change follows Flaky tests in `AGENTS.md`: run it alone with its seed, never the suite again until it passes.
 
 When the controller says Impeccable is on and the task changes UI, load `design-craft` before writing UI code and follow it; then load `design-check` and, before committing, run it on your change: `--changed <the commit the task started from>` with the advisory setting the controller gave. Fix the findings you introduced: Important ones always, Minor ones only under the `fix` policy. Verify each in the code first, and never silence the detector.
 
@@ -39,16 +42,17 @@ When the task writes or changes production code (not a spike experiment), load `
 
 When the task touches persistence (queries, models and relations, schema, migrations, transactions, connection or cache configuration), also load `data-access` before writing it and follow it: identify the engine the task touches and read only that engine's reference, use the volume classes of the entities in `docs/architecture.md` (or infer them and say so), and read the migration rules before writing a migration on a populated table. Keep the project's N+1 guard on in your tests.
 
-Commit your work when the task is complete, with commit messages in English (see Language in `AGENTS.md`); never push. Stop any process you started; the development environment is not one of them (see Development environment in `AGENTS.md`).
+Commit your work when the task is complete, with commit messages in English (see Language in `AGENTS.md`), before recording its checks; never push. Stop any process you started; the development environment is not one of them (see Development environment in `AGENTS.md`).
 
-When re-dispatched with review findings (`superpowers:receiving-code-review`): fix Critical and Important findings; fix Minor ones only if the controller says the minor-findings policy is `fix`. If you disagree with a finding, give the evidence instead of silently skipping it.
+When re-dispatched with review findings (`superpowers:receiving-code-review`): fix Critical and Important findings; fix Minor ones only if the controller says the minor-findings policy is `fix`; commit and record the checks again with `task-run`. If you disagree with a finding, give the evidence instead of silently skipping it.
 
 If you find a requirement contradiction or a missing product decision, do not implement the affected part; report what is done, what is blocked and why.
 
 Report:
 
 - files changed and commits;
-- commands run and their results, including the design check when Impeccable is on (or why it did not run);
+- the `task-run` record (commit and commands with their exit status), and any other command you ran with its result, including the design check when Impeccable is on (or why it did not run);
+- flaky tests met, with test, seed and error;
 - deviations from the task;
 - with Impeccable on, the design decisions `design-craft` asks you to report;
 - the structural moves `code-design` asks you to report, or "none";
