@@ -323,10 +323,15 @@ function legacyGate(done, rest) {
   const id = label.split(" ")[0]
   const gate = { id, label: oneLine(label), done }
   if (done) {
-    const m = (parts[0] || "").match(/^(approved|answered)\b\D*(\d{4}-\d{2}-\d{2})?/i)
-    gate.outcome = m ? m[1].toLowerCase() : "approved"
-    if (m && m[2]) gate.date = m[2]
-    const detail = (m ? parts.slice(1) : parts).join(" — ")
+    // The second segment is the decision when it names one or carries a date
+    // (`approved 2026-09-27`, `answered`, `2026-09-27`); otherwise it is detail.
+    const second = parts[0] || ""
+    const word = second.match(/^(approved|answered)\b/i)
+    const date = second.match(/\b(\d{4}-\d{2}-\d{2})\b/)
+    const decision = word || date
+    gate.outcome = word ? word[1].toLowerCase() : "approved"
+    if (decision && date) gate.date = date[1]
+    const detail = (decision ? parts.slice(1) : parts).join(" — ")
     if (detail) gate.detail = detail
   } else if (parts.length) gate.detail = parts.join(" — ")
   return gate

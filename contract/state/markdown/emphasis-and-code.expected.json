@@ -22,6 +22,21 @@
       "label": "G1 spec+plan",
       "done": true,
       "outcome": "approved"
+    },
+    {
+      "id": "G2",
+      "label": "G2 delivery",
+      "done": true,
+      "outcome": "approved",
+      "date": "2026-12-01",
+      "detail": "merged into main"
+    },
+    {
+      "id": "U1",
+      "label": "U1 scope",
+      "done": true,
+      "outcome": "approved",
+      "detail": "merged at the gate"
     }
   ],
   "tasks": [
