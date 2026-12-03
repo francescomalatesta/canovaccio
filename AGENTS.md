@@ -282,7 +282,7 @@ Normal role boundaries:
 - system docs, `FEATURES.md`, `ARCHITECTURE.md` and changelog → doc-writer;
 - product and design context (`PRODUCT.md`, `DESIGN.md`) → design-director;
 - design review of rendered UI → design-reviewer;
-- whole-project final review → closure-reviewer, with closure-auditor collecting its evidence;
+- whole-project final review → closure-reviewer, with closure-auditor collecting its evidence, or closure-reviewer-lite alone for a small change;
 - security audit of a codebase → security-reviewer, with security-auditor collecting its evidence;
 - database audit of a codebase → database-reviewer, with database-auditor collecting its evidence.
 

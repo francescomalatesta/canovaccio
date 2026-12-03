@@ -41,7 +41,7 @@ You coordinate and do not perform the specialized roles yourself:
 - system docs and changelog → `@doc-writer`;
 - product and design context (`PRODUCT.md`, `DESIGN.md`) → `@design-director`;
 - design review of rendered UI → `@design-reviewer`;
-- final whole-change review → `@closure-reviewer`, with `@closure-auditor` collecting its evidence (see Closure review in `workflow-rules`);
+- final whole-change review → `@closure-reviewer`, with `@closure-auditor` collecting its evidence, or `@closure-reviewer-lite` alone for a small change (see Closure review in `workflow-rules`);
 - security audit planning and verdict → `@security-reviewer`, with `@security-auditor` running the scanners and collecting the evidence of each area (see `workflow-security-audit`);
 - database audit planning and verdict → `@database-reviewer`, with `@database-auditor` running the tools, collecting the evidence of each area and running the volume checks (see `workflow-database-audit`).
 

@@ -447,7 +447,7 @@ After the last task of the plan is approved, the steps that close the work do no
 1. **Commit** the work and the artifacts the verification needs (`spec.md`, `decisions.md`, the site's content files).
 2. **Start, then dispatch, in the same turn:**
    - the final verification in the background: `verify.mjs start <work-dir> "<command>"…`, with the workflow's full verification (`--batch` and the runner's commands in a story of a batch; in greenfield, the clean-clone steps as commands that `cd` into the clone);
-   - together, in the foreground: `@doc-writer` for the docs sync; `@closure-reviewer` in plan mode, where the workflow runs a closure review with the three phases (see Closure review), told that the verification is running and that its record will be in the Verification section of `state.md`; `@design-reviewer` when the Design review is due.
+   - together, in the foreground: `@doc-writer` for the docs sync; `@closure-reviewer` in plan mode, where the workflow runs a closure review with three phases (see Size in Closure review; a single pass runs after this step), told that the verification is running and that its record will be in the Verification section of `state.md`; `@design-reviewer` when the Design review is due.
    - When the design review is due and a verification command starts the app on the port the design review uses (a startup check; E2E tests start their own instance on their own port), start the verification after the design review returns instead.
 3. **Wait** with `verify.mjs wait <work-dir>` once the agents have returned. Commit the docs sync only after `wait` returned: a commit while the verification runs makes it refuse to record. A commit that changes only docs keeps the record valid. Save the closure plan as `closure-plan.md`.
 4. **Then:**
@@ -459,7 +459,21 @@ Report the step as one CHECKPOINT: the verification record, the docs changed and
 
 ## Closure review
 
-Where a workflow runs the closure review, it names the authorities to pass and any focus. The review is split so that the strongest model plans and judges while a cheaper one does the volume: running the verification and collecting evidence. Each phase leaves its result on disk, so any phase can be repeated alone.
+Where a workflow runs the closure review, it names the authorities to pass and any focus. A small change gets a single pass; any other change a review in three phases, split so that the strongest model plans and judges while a cheaper one does the volume: running the verification and collecting evidence. Each phase leaves its result on disk, so any phase can be repeated alone.
+
+**Size.** In feature, refactor and fix work, the review is a single pass by `@closure-reviewer-lite` when all of these hold; otherwise, and whenever in doubt, it has three phases:
+
+- the change is at most 400 lines added and removed (`git diff --shortstat <base>...HEAD`, leaving out lockfiles, generated files, docs and `docs/work/`);
+- the plan has at most two tasks, a fix one;
+- no migration or schema change, no volume check in the spec's data changes, no performance invariant;
+- no security-sensitive code: authentication, authorization, sessions, secrets, cryptography, payments, input handled at a trust boundary (uploads, deserialization, SQL or shell commands built from input);
+- no approved prototype: a material UI change is judged against it in three phases.
+
+Greenfield, site and docs-init work always has three phases. Record the choice and the criteria that decided it in `state.md` Notes and in `closure.md`.
+
+**Single pass.** After the closing steps (see Closing in parallel, which then dispatches no closure plan), dispatch `@closure-reviewer-lite` with the authorities, the focus, the base, the Verification record of `state.md` and the deferred minor findings. It reads the whole diff, runs what the record does not cover and gives the verdict. On FAIL, fix as below and re-review with it, scoped. On ESCALATE, run the three phases from the plan, giving the reviewer the lite review's report; an escalation is not a closure failure.
+
+**Three phases:**
 
 1. **Plan.** Dispatch `@closure-reviewer` in plan mode with the authorities, the focus, your verification results (or, while it runs, that its record will be in `state.md`: see Closing in parallel), the deferred minor findings from `state.md` and an outline of the change: `git diff --stat <base>...HEAD` and the commit list, or the file tree when there is no base. Not the full diff. Save its plan as `closure-plan.md` in the work directory.
 2. **Evidence.** Dispatch `@closure-auditor` with the work directory and the base branch. It executes the plan and writes `closure-evidence.md`. When the plan splits its items into lanes, dispatch one `@closure-auditor` per lane, together, in the foreground, each with its lane: lane 1 runs the plan's commands and writes `closure-evidence.md`, lane `<n>` only reads and quotes, and writes `closure-evidence-<n>.md`.
@@ -467,7 +481,7 @@ Where a workflow runs the closure review, it names the authorities to pass and a
 
 The full suites run once per commit (see Test scope and final verification). Give `@closure-reviewer` your Verification record from `state.md`: while HEAD is the recorded commit, its plan does not repeat those suites, and `@closure-auditor` quotes the record for them; the plan's commands cover what the record does not, such as a focused test, startup, an E2E journey or the design check.
 
-On FAIL, fix the BLOCKING findings as the workflow says, run the final verification again once the fixes are done and record it, then review again, scoped: the auditor on the fix commits and the previous findings, appended to the evidence, quoting the new record, and the verdict on the previous findings and the new changes; the plan is not rewritten. The workflow says what happens after repeated failures.
+On FAIL, fix the BLOCKING findings as the workflow says, run the final verification again once the fixes are done and record it, then review again, scoped: after a single pass, `@closure-reviewer-lite` on the previous findings and the fix commits; after three phases, the auditor on the fix commits and the previous findings, appended to the evidence, quoting the new record, and the verdict on the previous findings and the new changes; the plan is not rewritten. The workflow says what happens after repeated failures.
 
 A phase that fails for a reason outside the review, such as a harness or provider error, is repeated alone from the saved artifacts. It does not count as a closure failure.
 
