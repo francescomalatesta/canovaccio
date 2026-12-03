@@ -15,5 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Sub-items of the tracked item are read in discovery and paired with the plan's tasks, approved with the plan, so they move with their own implementation and review
 
 ### Changed
+- Feature specs and plans presented together at G1 are reviewed by one `@spec-reviewer` dispatch instead of two, in single features and in the planning of batch and plan-only stories
+- Plans draw a task boundary only where a reviewer could reject one task and approve its neighbor: setup, migrations, helpers and docs fold into the task that needs them, a typical feature has one to four tasks, and a plan with more says why; the spec reviewer flags fragmentation against that rule
+- The E2E decision recorded in `docs/environment.md` is reused at the start of the work without a probe run, and taken again only when an E2E run then fails for lack of what the runner needs
 - Task tracker items are reconciled with the board at every checkpoint, gate and resume, including after a context compaction, so a missed status change is made at the next step instead of being lost
 - Work managed by canovacc.io keeps its tracker items in step too when the project has a task tracker preference, as a second writer that never moves an item backwards

@@ -27,7 +27,7 @@ Check for:
 - requirement strength changed from the request (a "may" turned into a "must", or the reverse);
 - missing acceptance criteria or verification;
 - requirements or invariants not owned by a task or step, or not verified;
-- tasks too large, fragmented into meaningless pieces, or in the wrong order;
+- tasks too large, fragmented into meaningless pieces, or in the wrong order; a task a reviewer could not reject on its own (setup, a helper, a migration, docs that only serve the next task) is fragmentation, and so is a plan over four tasks that does not say why its slices cannot be merged (see Task size in `workflow-rules`);
 - horizontal phases (all backend, then frontend, then tests) instead of vertical slices;
 - missing task ordering or external dependencies;
 - inconsistencies between spec and plan;
